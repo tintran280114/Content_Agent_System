@@ -2,7 +2,7 @@
 
 This is the short, repeatable product journey. Use `dry-run`; it proves the
 approval and publishing guards without creating a real Facebook or Threads
-post.
+or X post.
 
 ## Before recording
 
@@ -11,7 +11,7 @@ post.
    paste temporary overrides while the fields are masked.
 3. Open **Kết nối AI** and click **Kiểm tra 3 kết nối**. Start recording only
    after Research, Copywriter, and Critic all show ready.
-4. Never show `.env`, Streamlit Secrets, request headers, or provider/Meta
+4. Never show `.env`, Streamlit Secrets, request headers, or provider/social
    tokens.
 
 ## Recorded journey
@@ -27,7 +27,7 @@ post.
 5. Point out the persistent success panel: action, new state, Run ID, Draft ID,
    operator, and next command.
 6. Open **3 · Publish** and click **Run publishing dry-run**. Show the saved
-   receipt and explain that dry-run neither reads a Meta token nor sends an
+   receipt and explain that dry-run neither reads a social token nor sends an
    external request.
    Explain that live Publish is now one click; the typed `PUBLISH` operation
    input is gone while backend state/permission/idempotency guards remain.
@@ -43,12 +43,15 @@ post.
   can configure a channel without writing Markdown. The system generates the
   versioned policy behind the form.
 - Show the Threads policy's fixed/candidate topic tags and `trend_search`.
+- Open **Facebook, Threads, X & Bluesky**, show the X OAuth setup and explain that
+  PKCE + `offline.access` removes manual token and user-ID copying.
 - Run `python run.py --list-accounts` to validate every account without calling
   an AI provider.
 - Repeat the dry-run CLI command for one approved Run ID and show idempotency:
   the same receipt is returned without another external request.
 
-Only demonstrate `--publish-mode live` after replacing placeholder target IDs
-with operator-owned Facebook Page/Threads User IDs and configuring valid Meta
-tokens. Personal/clone-profile password or cookie automation is intentionally
+Only demonstrate `--publish-mode live` after replacing the Facebook placeholder
+Page ID, connecting operator-owned Threads/X accounts through OAuth, or
+configuring an operator-owned Bluesky App Password.
+Personal/clone-profile password or cookie automation is intentionally
 unsupported.

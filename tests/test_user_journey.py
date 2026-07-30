@@ -75,7 +75,7 @@ class CompleteUserJourneyTests(unittest.TestCase):
                 "Bản nháp AI cần chính sách, bằng chứng và bước duyệt rõ ràng.",
             ],
             adapter="threads",
-            target_id="123456789",
+            target_id="me",
             credential_ref="THREADS_JOURNEY_TOKEN",
             approval_required=True,
             topic_tag="Responsible AI",

@@ -8,6 +8,7 @@ import re
 import sqlite3
 import time
 from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 from uuid import UUID
@@ -19,6 +20,7 @@ from .meta_auth import EncryptedTokenStore, MetaAuthError, ThreadsTokenManager
 from .platform import SQLiteRunStore
 from .policy import AccountPolicy
 from .workflow import PublishReceipt, PublishStatus, WorkflowState
+from .x_auth import EncryptedXTokenStore, XAuthError, XTokenManager
 
 PublishMode = Literal["dry-run", "live"]
 SleepFunction = Callable[[float], None]
@@ -100,6 +102,43 @@ class ThreadsCredentialResolver:
             ) from exc
 
 
+class XCredentialResolver:
+    """Resolve X OAuth tokens and rotate them before they expire."""
+
+    def __init__(
+        self,
+        env: Mapping[str, str] | None = None,
+        *,
+        client: Any | None = None,
+    ) -> None:
+        self.env = os.environ if env is None else env
+        try:
+            store = EncryptedXTokenStore.from_env(self.env, base_dir=Path.cwd())
+            self.manager = XTokenManager(
+                env=self.env,
+                store=store,
+                client=client,
+            )
+        except XAuthError as exc:
+            raise PublishError(exc.code, str(exc), status_code=exc.status_code) from exc
+
+    def resolve(self, credential_ref: str) -> str:
+        try:
+            return self.manager.resolve(credential_ref)
+        except XAuthError as exc:
+            code = {
+                "missing_x_token": "missing_publish_credential",
+                "x_oauth_rejected": "publish_authentication",
+                "x_oauth_connection": "publish_connection_error",
+            }.get(exc.code, exc.code)
+            raise PublishError(
+                code,
+                str(exc),
+                retryable=exc.code == "x_oauth_connection",
+                status_code=exc.status_code,
+            ) from exc
+
+
 class HttpClient(Protocol):
     def get(
         self,
@@ -115,11 +154,12 @@ class HttpClient(Protocol):
         self,
         url: str,
         *,
-        data: Mapping[str, str],
+        data: Mapping[str, str] | None = None,
+        json: Mapping[str, Any] | None = None,
         headers: Mapping[str, str],
         timeout: float,
     ) -> Any:
-        """Send one form-encoded HTTP POST request."""
+        """Send one form-encoded or JSON HTTP POST request."""
 
 
 @runtime_checkable
@@ -227,6 +267,9 @@ class _MetaPublisher(_GuardedPublisher):
     graph_host: str
     version_env: str
     default_version: str
+    request_timeout_env = "META_REQUEST_TIMEOUT_SECONDS"
+    timeout_error_code = "invalid_meta_timeout"
+    service_name = "Meta"
 
     def __init__(
         self,
@@ -253,18 +296,16 @@ class _MetaPublisher(_GuardedPublisher):
         self.base_backoff_seconds = max(0.0, base_backoff_seconds)
         self.sleeper = sleeper
         try:
-            self.request_timeout_seconds = float(
-                self.env.get("META_REQUEST_TIMEOUT_SECONDS", "30")
-            )
+            self.request_timeout_seconds = float(self.env.get(self.request_timeout_env, "30"))
         except ValueError as exc:
             raise PublishError(
-                "invalid_meta_timeout",
-                "META_REQUEST_TIMEOUT_SECONDS must be a number.",
+                self.timeout_error_code,
+                f"{self.request_timeout_env} must be a number.",
             ) from exc
         if not 5 <= self.request_timeout_seconds <= 120:
             raise PublishError(
-                "invalid_meta_timeout",
-                "META_REQUEST_TIMEOUT_SECONDS must be between 5 and 120 seconds.",
+                self.timeout_error_code,
+                f"{self.request_timeout_env} must be between 5 and 120 seconds.",
             )
 
     def _version(self) -> str:
@@ -693,7 +734,10 @@ class ThreadsPublisher(_MetaPublisher):
                 version=version,
             )
             total_attempts += search_attempts
-            base_url = f"{self.graph_host}/{version}/{policy.publishing.target_id}"
+            # The OAuth user token identifies the connected Threads account.
+            # Using /me avoids a second manual step to copy the returned user ID
+            # into every policy before the first publish.
+            base_url = f"{self.graph_host}/{version}/me"
             container_data = {
                 "media_type": "TEXT",
                 "text": render_post(draft),
@@ -751,6 +795,334 @@ class ThreadsPublisher(_MetaPublisher):
         return receipt
 
 
+class XPublisher(_MetaPublisher):
+    """Publish a text-only Post for the authenticated X user."""
+
+    adapter = "x"
+    graph_host = "https://api.x.com"
+    version_env = "X_API_VERSION"
+    default_version = "v2"
+    request_timeout_env = "X_REQUEST_TIMEOUT_SECONDS"
+    timeout_error_code = "invalid_x_timeout"
+    service_name = "X"
+
+    def __init__(
+        self,
+        store: SQLiteRunStore,
+        *,
+        mode: PublishMode,
+        credential_resolver: CredentialResolver | None = None,
+        client: HttpClient | None = None,
+        env: Mapping[str, str] | None = None,
+        max_attempts: int = 3,
+        base_backoff_seconds: float = 1.0,
+        sleeper: SleepFunction = time.sleep,
+    ) -> None:
+        runtime = os.environ if env is None else env
+        active_client = client or httpx.Client(
+            limits=httpx.Limits(max_keepalive_connections=5, keepalive_expiry=30.0)
+        )
+        resolver = credential_resolver or XCredentialResolver(
+            runtime,
+            client=active_client,
+        )
+        super().__init__(
+            store,
+            mode=mode,
+            credential_resolver=resolver,
+            client=active_client,
+            env=runtime,
+            max_attempts=max_attempts,
+            base_backoff_seconds=base_backoff_seconds,
+            sleeper=sleeper,
+        )
+
+    def _post_json(
+        self,
+        url: str,
+        *,
+        payload: Mapping[str, Any],
+        token: str,
+    ) -> tuple[dict[str, Any], int, int]:
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        last_status: int | None = None
+        for attempt in range(1, self.max_attempts + 1):
+            try:
+                response = self.client.post(
+                    url,
+                    json=payload,
+                    headers=headers,
+                    timeout=self.request_timeout_seconds,
+                )
+            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+                if attempt >= self.max_attempts:
+                    raise PublishError(
+                        "publish_connection_error",
+                        "X API could not be reached after bounded retries.",
+                        retryable=True,
+                    ) from exc
+                self.sleeper(self.base_backoff_seconds * (2 ** (attempt - 1)))
+                continue
+            last_status = int(response.status_code)
+            if last_status < 400:
+                try:
+                    response_payload = response.json()
+                except ValueError as exc:
+                    raise PublishError(
+                        "invalid_publish_response",
+                        "X API returned a non-JSON success response.",
+                        status_code=last_status,
+                    ) from exc
+                if not isinstance(response_payload, dict):
+                    raise PublishError(
+                        "invalid_publish_response",
+                        "X API returned an unexpected success payload.",
+                        status_code=last_status,
+                    )
+                return response_payload, last_status, attempt
+            retryable = last_status == 429 or last_status >= 500
+            if not retryable or attempt >= self.max_attempts:
+                authentication_error = last_status in {401, 403}
+                payment_required = last_status == 402
+                raise PublishError(
+                    (
+                        "publish_authentication"
+                        if authentication_error
+                        else ("publish_payment_required" if payment_required else "x_api_error")
+                    ),
+                    (
+                        "X rejected the user token or the tweet.write permission."
+                        if authentication_error
+                        else (
+                            "X API credit is unavailable. Add credits or adjust the "
+                            "spending limit in the X Developer Console, then create a "
+                            "new delivery run."
+                            if payment_required
+                            else f"X API request failed with HTTP {last_status}."
+                        )
+                    ),
+                    retryable=retryable,
+                    status_code=last_status,
+                )
+            self.sleeper(self.base_backoff_seconds * (2 ** (attempt - 1)))
+        raise PublishError(
+            "x_api_error",
+            f"X API request failed with HTTP {last_status}.",
+            retryable=True,
+            status_code=last_status,
+        )
+
+    def publish(self, run_id: UUID | str) -> PublishReceipt:
+        _, draft, policy, key, existing = self._prepare(run_id)
+        if existing:
+            return existing
+        destination = f"{self.adapter}:{policy.publishing.target_id}"
+        pending = self._reserve(
+            run_id,
+            draft_id=draft.draft_id,
+            destination=destination,
+            idempotency_key=key,
+        )
+        if self.mode == "dry-run":
+            return self._dry_run(run_id, pending=pending)
+        attempt_count = 0
+        try:
+            token = self.credential_resolver.resolve(str(policy.publishing.credential_ref))
+            payload, status_code, attempt_count = self._post_json(
+                f"{self.graph_host}/2/tweets",
+                payload={"text": render_post(draft)},
+                token=token,
+            )
+            data = payload.get("data")
+            remote_post_id = str(data.get("id", "")).strip() if isinstance(data, dict) else ""
+            if not remote_post_id:
+                raise PublishError(
+                    "invalid_publish_response",
+                    "X API response did not contain a Post ID.",
+                    status_code=status_code,
+                )
+        except PublishError as exc:
+            self._failed(pending, exc, attempt_count=max(attempt_count, 1))
+            raise
+        receipt = pending.model_copy(
+            update={
+                "status": PublishStatus.PUBLISHED,
+                "remote_post_id": remote_post_id,
+                "http_status": status_code,
+                "attempt_count": attempt_count,
+                "reason": "X text post published successfully.",
+            }
+        )
+        self.store.update_publish_attempt(receipt=receipt)
+        self._set_workflow_state(
+            run_id,
+            state=WorkflowState.PUBLISHED,
+            draft_id=draft.draft_id,
+        )
+        return receipt
+
+
+class BlueskyPublisher(_MetaPublisher):
+    """Publish a text post through the authenticated account's Bluesky PDS."""
+
+    adapter = "bluesky"
+    graph_host = "https://bsky.social"
+    version_env = "BLUESKY_API_VERSION"
+    default_version = "v1.0"
+    request_timeout_env = "BLUESKY_REQUEST_TIMEOUT_SECONDS"
+    timeout_error_code = "invalid_bluesky_timeout"
+    service_name = "Bluesky"
+
+    def _post_json(
+        self,
+        url: str,
+        *,
+        payload: Mapping[str, Any],
+        token: str | None = None,
+    ) -> tuple[dict[str, Any], int, int]:
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        last_status: int | None = None
+        for attempt in range(1, self.max_attempts + 1):
+            try:
+                response = self.client.post(
+                    url,
+                    json=payload,
+                    headers=headers,
+                    timeout=self.request_timeout_seconds,
+                )
+            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+                if attempt >= self.max_attempts:
+                    raise PublishError(
+                        "publish_connection_error",
+                        "Bluesky could not be reached after bounded retries.",
+                        retryable=True,
+                    ) from exc
+                self.sleeper(self.base_backoff_seconds * (2 ** (attempt - 1)))
+                continue
+            last_status = int(response.status_code)
+            if last_status < 400:
+                try:
+                    response_payload = response.json()
+                except ValueError as exc:
+                    raise PublishError(
+                        "invalid_publish_response",
+                        "Bluesky returned a non-JSON success response.",
+                        status_code=last_status,
+                    ) from exc
+                if not isinstance(response_payload, dict):
+                    raise PublishError(
+                        "invalid_publish_response",
+                        "Bluesky returned an unexpected success payload.",
+                        status_code=last_status,
+                    )
+                return response_payload, last_status, attempt
+            retryable = last_status == 429 or last_status >= 500
+            if not retryable or attempt >= self.max_attempts:
+                authentication_error = last_status in {400, 401, 403}
+                raise PublishError(
+                    "publish_authentication" if authentication_error else "bluesky_api_error",
+                    (
+                        "Bluesky rejected the handle or App Password."
+                        if authentication_error
+                        else f"Bluesky API request failed with HTTP {last_status}."
+                    ),
+                    retryable=retryable,
+                    status_code=last_status,
+                )
+            self.sleeper(self.base_backoff_seconds * (2 ** (attempt - 1)))
+        raise PublishError(
+            "bluesky_api_error",
+            f"Bluesky API request failed with HTTP {last_status}.",
+            retryable=True,
+            status_code=last_status,
+        )
+
+    def publish(self, run_id: UUID | str) -> PublishReceipt:
+        _, draft, policy, key, existing = self._prepare(run_id)
+        if existing:
+            return existing
+        handle = str(policy.publishing.target_id)
+        destination = f"{self.adapter}:{handle}"
+        pending = self._reserve(
+            run_id,
+            draft_id=draft.draft_id,
+            destination=destination,
+            idempotency_key=key,
+        )
+        if self.mode == "dry-run":
+            return self._dry_run(run_id, pending=pending)
+        total_attempts = 0
+        try:
+            app_password = self.credential_resolver.resolve(
+                str(policy.publishing.credential_ref)
+            )
+            session, _, session_attempts = self._post_json(
+                f"{self.graph_host}/xrpc/com.atproto.server.createSession",
+                payload={"identifier": handle, "password": app_password},
+            )
+            total_attempts += session_attempts
+            access_token = str(session.get("accessJwt", "")).strip()
+            repo_did = str(session.get("did", "")).strip()
+            if not access_token or not repo_did.startswith("did:"):
+                raise PublishError(
+                    "invalid_publish_response",
+                    "Bluesky session response did not contain the expected account identity.",
+                )
+            created_at = datetime.now(UTC).isoformat(timespec="milliseconds").replace(
+                "+00:00", "Z"
+            )
+            response, status_code, publish_attempts = self._post_json(
+                f"{self.graph_host}/xrpc/com.atproto.repo.createRecord",
+                payload={
+                    "repo": repo_did,
+                    "collection": "app.bsky.feed.post",
+                    "rkey": key[:32],
+                    "record": {
+                        "$type": "app.bsky.feed.post",
+                        "text": render_post(draft),
+                        "createdAt": created_at,
+                    },
+                },
+                token=access_token,
+            )
+            total_attempts += publish_attempts
+            remote_post_id = str(response.get("uri", "")).strip()
+            if not remote_post_id.startswith("at://"):
+                raise PublishError(
+                    "invalid_publish_response",
+                    "Bluesky response did not contain a Post URI.",
+                    status_code=status_code,
+                )
+        except PublishError as exc:
+            self._failed(pending, exc, attempt_count=max(total_attempts, 1))
+            raise
+        receipt = pending.model_copy(
+            update={
+                "status": PublishStatus.PUBLISHED,
+                "remote_post_id": remote_post_id,
+                "http_status": status_code,
+                "attempt_count": total_attempts,
+                "reason": "Bluesky text post published successfully.",
+            }
+        )
+        self.store.update_publish_attempt(receipt=receipt)
+        self._set_workflow_state(
+            run_id,
+            state=WorkflowState.PUBLISHED,
+            draft_id=draft.draft_id,
+        )
+        return receipt
+
+
 class PolicyPublisherRouter:
     """Select a publisher from the persisted account policy."""
 
@@ -782,8 +1154,10 @@ class PolicyPublisherRouter:
         if policy.publishing.adapter == "mock":
             return MockPublisher(self.store).publish(run_id)
         publisher_class = {
+            "bluesky": BlueskyPublisher,
             "facebook_page": FacebookPagePublisher,
             "threads": ThreadsPublisher,
+            "x": XPublisher,
         }[policy.publishing.adapter]
         publisher = publisher_class(
             self.store,

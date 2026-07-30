@@ -12,6 +12,7 @@ from content_agent.meta_auth import (
     EncryptedTokenStore,
     MetaAuthError,
     ThreadsOAuthClient,
+    ThreadsOAuthPendingStore,
     ThreadsTokenManager,
     build_threads_authorization_url,
 )
@@ -162,6 +163,42 @@ class MetaAuthTests(unittest.TestCase):
         self.assertIn("threads_keyword_search", url)
         self.assertIn("csrf-state", url)
         self.assertNotIn("secret", url)
+
+    def test_pending_oauth_context_survives_session_and_is_single_use(self) -> None:
+        now = datetime(2026, 7, 29, tzinfo=UTC)
+        pending = ThreadsOAuthPendingStore(now=lambda: now)
+        state = pending.issue(
+            credential_ref="THREADS_TEST_TOKEN",
+            app_id="app-id",
+            app_secret="server-only-secret",
+            redirect_uri="http://localhost:8501",
+        )
+
+        context = pending.consume(state)
+
+        self.assertEqual(context.credential_ref, "THREADS_TEST_TOKEN")
+        self.assertEqual(context.app_id, "app-id")
+        self.assertEqual(context.app_secret, "server-only-secret")
+        self.assertNotIn("server-only-secret", state)
+        with self.assertRaisesRegex(MetaAuthError, "already used"):
+            pending.consume(state)
+
+    def test_pending_oauth_context_expires(self) -> None:
+        current = datetime(2026, 7, 29, tzinfo=UTC)
+        pending = ThreadsOAuthPendingStore(
+            ttl_seconds=60,
+            now=lambda: current,
+        )
+        state = pending.issue(
+            credential_ref="THREADS_TEST_TOKEN",
+            app_id="app-id",
+            app_secret="server-only-secret",
+            redirect_uri="http://localhost:8501",
+        )
+        current += timedelta(seconds=61)
+
+        with self.assertRaisesRegex(MetaAuthError, "expired"):
+            pending.consume(state)
 
 
 if __name__ == "__main__":

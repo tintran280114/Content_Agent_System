@@ -5,8 +5,11 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from secrets import token_urlsafe
+from threading import RLock
 from typing import Any, Protocol
 from urllib.parse import urlencode
 
@@ -47,11 +50,109 @@ class ThreadsConnectionStatus(StrictModel):
     credential_ref: str
     configured: bool
     source: str
+    user_id: str | None = None
     expires_at: datetime | None = None
     seconds_remaining: int | None = None
     refresh_recommended: bool = False
     persistent_rotation: bool = False
     message: str
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadsOAuthContext:
+    """Short-lived server-side context for one OAuth browser round trip."""
+
+    credential_ref: str
+    app_id: str
+    app_secret: str = field(repr=False)
+    redirect_uri: str
+    expires_at: datetime
+
+
+class ThreadsOAuthPendingStore:
+    """Keep OAuth secrets off the redirect URL while allowing a new browser session."""
+
+    def __init__(
+        self,
+        *,
+        ttl_seconds: int = 10 * 60,
+        max_entries: int = 100,
+        now: Callable[[], datetime] | None = None,
+    ) -> None:
+        if ttl_seconds < 60:
+            raise ValueError("OAuth pending-context TTL must be at least 60 seconds.")
+        if max_entries < 1:
+            raise ValueError("OAuth pending-context capacity must be at least 1.")
+        self.ttl_seconds = ttl_seconds
+        self.max_entries = max_entries
+        self.now = now or (lambda: datetime.now(UTC))
+        self._contexts: dict[str, ThreadsOAuthContext] = {}
+        self._lock = RLock()
+
+    def _purge(self, current: datetime) -> None:
+        expired = [state for state, context in self._contexts.items() if context.expires_at <= current]
+        for state in expired:
+            self._contexts.pop(state, None)
+
+    def issue(
+        self,
+        *,
+        credential_ref: str,
+        app_id: str,
+        app_secret: str,
+        redirect_uri: str,
+    ) -> str:
+        values = {
+            "credential_ref": credential_ref.strip(),
+            "app_id": app_id.strip(),
+            "app_secret": app_secret.strip(),
+            "redirect_uri": redirect_uri.strip(),
+        }
+        if not all(values.values()):
+            raise MetaAuthError(
+                "threads_oauth_configuration",
+                "Threads credential reference, App ID, App Secret, and redirect URI are required.",
+            )
+        current = self.now()
+        context = ThreadsOAuthContext(
+            credential_ref=values["credential_ref"],
+            app_id=values["app_id"],
+            app_secret=values["app_secret"],
+            redirect_uri=values["redirect_uri"],
+            expires_at=current + timedelta(seconds=self.ttl_seconds),
+        )
+        with self._lock:
+            self._purge(current)
+            while len(self._contexts) >= self.max_entries:
+                oldest_state = min(
+                    self._contexts,
+                    key=lambda state: self._contexts[state].expires_at,
+                )
+                self._contexts.pop(oldest_state, None)
+            state = f"threads.{token_urlsafe(32)}"
+            self._contexts[state] = context
+        return state
+
+    def consume(self, state: str) -> ThreadsOAuthContext:
+        normalized = state.strip()
+        if not normalized.startswith("threads."):
+            raise MetaAuthError(
+                "threads_oauth_state",
+                "Threads did not return a valid OAuth state. Start the connection again.",
+            )
+        current = self.now()
+        with self._lock:
+            self._purge(current)
+            context = self._contexts.pop(normalized, None)
+        if context is None:
+            raise MetaAuthError(
+                "threads_oauth_state",
+                "This OAuth connection expired or was already used. Start the connection again.",
+            )
+        return context
+
+
+THREADS_OAUTH_PENDING_STORE = ThreadsOAuthPendingStore()
 
 
 class EncryptedTokenStore:
@@ -95,10 +196,7 @@ class EncryptedTokenStore:
             records = payload.get("records", {})
             if payload.get("version") != 1 or not isinstance(records, dict):
                 raise ValueError("unsupported token-store payload")
-            return {
-                ref: ThreadsTokenRecord.model_validate(record)
-                for ref, record in records.items()
-            }
+            return {ref: ThreadsTokenRecord.model_validate(record) for ref, record in records.items()}
         except (OSError, UnicodeError, ValueError, InvalidToken, json.JSONDecodeError) as exc:
             raise MetaAuthError(
                 "token_store_unreadable",
@@ -113,10 +211,7 @@ class EncryptedTokenStore:
         records[record.credential_ref] = record
         payload = {
             "version": 1,
-            "records": {
-                ref: value.model_dump(mode="json")
-                for ref, value in sorted(records.items())
-            },
+            "records": {ref: value.model_dump(mode="json") for ref, value in sorted(records.items())},
         }
         encrypted = self.fernet.encrypt(
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -208,11 +303,13 @@ class ThreadsTokenManager:
         if not token:
             return None, "missing"
         expiry = _parse_expiry(self.env.get(f"{credential_ref}_EXPIRES_AT", ""))
+        user_id = self.env.get(f"{credential_ref}_USER_ID", "").strip() or None
         if expiry is None:
             return (
                 ThreadsTokenRecord(
                     credential_ref=credential_ref,
                     access_token=token,
+                    user_id=user_id,
                     expires_at=datetime.max.replace(tzinfo=UTC),
                 ),
                 "environment_expiry_unknown",
@@ -221,6 +318,7 @@ class ThreadsTokenManager:
             ThreadsTokenRecord(
                 credential_ref=credential_ref,
                 access_token=token,
+                user_id=user_id,
                 expires_at=expiry,
             ),
             "environment",
@@ -239,14 +337,13 @@ class ThreadsTokenManager:
         unknown_expiry = source == "environment_expiry_unknown"
         remaining = None if unknown_expiry else record.seconds_remaining(self.now())
         refresh_recommended = (
-            remaining is not None
-            and remaining <= self.refresh_window_days * 24 * 60 * 60
-            and remaining > 0
+            remaining is not None and remaining <= self.refresh_window_days * 24 * 60 * 60 and remaining > 0
         )
         return ThreadsConnectionStatus(
             credential_ref=credential_ref,
             configured=True,
             source=source,
+            user_id=record.user_id,
             expires_at=None if unknown_expiry else record.expires_at,
             seconds_remaining=remaining,
             refresh_recommended=refresh_recommended,
@@ -346,7 +443,7 @@ class ThreadsTokenManager:
             user_id=record.user_id,
         )
 
-    def resolve(self, credential_ref: str) -> str:
+    def resolve_record(self, credential_ref: str) -> ThreadsTokenRecord:
         record, source = self._record(credential_ref)
         if not record:
             raise MetaAuthError(
@@ -368,7 +465,10 @@ class ThreadsTokenManager:
                 # transient refresh failure. Authentication rejection is not hidden.
                 if exc.code != "threads_refresh_connection":
                     raise
-        return record.access_token
+        return record
+
+    def resolve(self, credential_ref: str) -> str:
+        return self.resolve_record(credential_ref).access_token
 
 
 class ThreadsOAuthClient:

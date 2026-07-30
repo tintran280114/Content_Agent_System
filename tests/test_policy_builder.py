@@ -54,7 +54,7 @@ class PolicyBuilderTests(unittest.TestCase):
         markdown = render_policy_markdown(
             builder_values(
                 adapter="threads",
-                target_id="123456789",
+                target_id="me",
                 credential_ref="THREADS_VIETNAM_AI_TOKEN",
                 topic_tag="Responsible AI",
                 topic_tag_candidates=["Responsible AI", "AI Tools"],
@@ -71,6 +71,43 @@ class PolicyBuilderTests(unittest.TestCase):
         self.assertEqual(
             policy.publishing.credential_ref,
             "THREADS_VIETNAM_AI_TOKEN",
+        )
+
+    def test_x_builder_uses_oauth_owned_user_and_secret_reference(self) -> None:
+        markdown = render_policy_markdown(
+            builder_values(
+                platform="X",
+                adapter="x",
+                target_id="me",
+                credential_ref="X_VIETNAM_AI_TOKEN",
+            )
+        )
+        policy = parse_policy_text(markdown, source="x-generated.md")
+
+        self.assertEqual(policy.publishing.adapter, "x")
+        self.assertEqual(policy.publishing.target_id, "me")
+        self.assertEqual(policy.publishing.credential_ref, "X_VIETNAM_AI_TOKEN")
+
+    def test_bluesky_builder_uses_handle_and_app_password_reference(self) -> None:
+        markdown = render_policy_markdown(
+            builder_values(
+                platform="Bluesky",
+                adapter="bluesky",
+                target_id="vietnam-ai-studio.bsky.social",
+                credential_ref="BLUESKY_VIETNAM_AI_APP_PASSWORD",
+                max_length=300,
+            )
+        )
+        policy = parse_policy_text(markdown, source="bluesky-generated.md")
+
+        self.assertEqual(policy.publishing.adapter, "bluesky")
+        self.assertEqual(
+            policy.publishing.target_id,
+            "vietnam-ai-studio.bsky.social",
+        )
+        self.assertEqual(
+            policy.publishing.credential_ref,
+            "BLUESKY_VIETNAM_AI_APP_PASSWORD",
         )
 
     def test_builder_saves_atomically_and_requires_explicit_overwrite(self) -> None:

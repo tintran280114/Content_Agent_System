@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 import sqlite3
 import sys
+from html import escape
 from pathlib import Path
-from secrets import token_urlsafe
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
@@ -31,6 +31,7 @@ from content_agent.content_markdown import (
 )
 from content_agent.critics import render_post
 from content_agent.meta_auth import (
+    THREADS_OAUTH_PENDING_STORE,
     EncryptedTokenStore,
     MetaAuthError,
     ThreadsOAuthClient,
@@ -53,6 +54,14 @@ from content_agent.publisher import (
 )
 from content_agent.review import ReviewService
 from content_agent.snapshot import install_sqlite_snapshot, save_rotating_snapshot
+from content_agent.x_auth import (
+    X_OAUTH_PENDING_STORE,
+    EncryptedXTokenStore,
+    XAuthError,
+    XOAuthClient,
+    XTokenManager,
+    build_x_authorization_url,
+)
 
 st.set_page_config(
     page_title="Social Content Studio",
@@ -67,14 +76,21 @@ PROVIDER_CREDENTIALS = {
     "GITHUB_MODELS_TOKEN": "GitHub Models · Critic",
 }
 
-META_CONFIGURATION = (
+SOCIAL_CONFIGURATION = (
     "CONTENT_AGENT_TOKEN_ENCRYPTION_KEY",
     "CONTENT_AGENT_TOKEN_STORE",
+    "CONTENT_AGENT_X_TOKEN_STORE",
     "META_REQUEST_TIMEOUT_SECONDS",
     "THREADS_APP_ID",
     "THREADS_APP_SECRET",
     "THREADS_REDIRECT_URI",
     "THREADS_TOKEN_REFRESH_DAYS",
+    "X_CLIENT_ID",
+    "X_CLIENT_SECRET",
+    "X_REDIRECT_URI",
+    "X_REQUEST_TIMEOUT_SECONDS",
+    "X_TOKEN_REFRESH_MINUTES",
+    "BLUESKY_REQUEST_TIMEOUT_SECONDS",
 )
 
 
@@ -293,7 +309,7 @@ def _credential_source(key: str) -> str:
 
 def _runtime_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     runtime = dict(os.environ)
-    for credential in (*PROVIDER_CREDENTIALS, *META_CONFIGURATION):
+    for credential in (*PROVIDER_CREDENTIALS, *SOCIAL_CONFIGURATION):
         override = st.session_state.get(f"runtime_secret_{credential}", "").strip()
         value = override or _configured_secret(credential)
         if value:
@@ -304,6 +320,18 @@ def _runtime_env(extra: dict[str, str] | None = None) -> dict[str, str]:
         if key.startswith("runtime_expiry_") and str(raw_value or "").strip():
             credential_ref = key.removeprefix("runtime_expiry_")
             runtime[f"{credential_ref}_EXPIRES_AT"] = str(raw_value).strip()
+        if key.startswith("runtime_user_id_") and str(raw_value or "").strip():
+            credential_ref = key.removeprefix("runtime_user_id_")
+            runtime[f"{credential_ref}_USER_ID"] = str(raw_value).strip()
+        if key.startswith("runtime_refresh_") and str(raw_value or "").strip():
+            credential_ref = key.removeprefix("runtime_refresh_")
+            runtime[f"{credential_ref}_REFRESH_TOKEN"] = str(raw_value).strip()
+        if key.startswith("runtime_username_") and str(raw_value or "").strip():
+            credential_ref = key.removeprefix("runtime_username_")
+            runtime[f"{credential_ref}_USERNAME"] = str(raw_value).strip()
+        if key.startswith("runtime_scopes_") and str(raw_value or "").strip():
+            credential_ref = key.removeprefix("runtime_scopes_")
+            runtime[f"{credential_ref}_SCOPES"] = str(raw_value).strip()
     if extra:
         runtime.update({key: value for key, value in extra.items() if value.strip()})
     return runtime
@@ -324,6 +352,280 @@ def _clear_manual_credentials() -> None:
     }
 
 
+def _complete_threads_oauth_callback(catalog: dict[str, tuple[Path, object]]) -> None:
+    """Complete a pending Threads OAuth flow without asking the user for a code."""
+
+    callback_code = str(st.query_params.get("code", "") or "").strip()
+    callback_state = str(st.query_params.get("state", "") or "").strip()
+    callback_error = str(st.query_params.get("error", "") or "").strip()
+    if not callback_code and not callback_error:
+        return
+    if not callback_state.startswith("threads."):
+        return
+
+    try:
+        context = THREADS_OAUTH_PENDING_STORE.consume(callback_state)
+        if callback_error:
+            raise MetaAuthError(
+                "threads_oauth_cancelled",
+                "Threads connection was cancelled or permission was not granted.",
+            )
+        known_refs = {
+            str(policy.publishing.credential_ref)
+            for _, policy in catalog.values()
+            if policy.publishing.adapter == "threads" and policy.publishing.credential_ref
+        }
+        if context.credential_ref not in known_refs:
+            raise MetaAuthError(
+                "threads_oauth_account",
+                "The Threads account for this OAuth request is no longer configured.",
+            )
+        long_token, user_id, expires_in = ThreadsOAuthClient().exchange_code(
+            code=callback_code,
+            app_id=context.app_id,
+            app_secret=context.app_secret,
+            redirect_uri=context.redirect_uri,
+        )
+        oauth_runtime = _runtime_env()
+        active_store = EncryptedTokenStore.from_env(oauth_runtime, base_dir=ROOT)
+        record = ThreadsTokenManager(
+            env=oauth_runtime,
+            store=active_store,
+        ).save_long_lived_token(
+            context.credential_ref,
+            access_token=long_token,
+            expires_in=expires_in,
+            user_id=user_id,
+        )
+        st.session_state[f"runtime_secret_{context.credential_ref}"] = record.access_token
+        st.session_state[f"runtime_expiry_{context.credential_ref}"] = record.expires_at.isoformat()
+        st.session_state[f"runtime_user_id_{context.credential_ref}"] = user_id
+        _set_notice(
+            "success",
+            (
+                f"Threads đã kết nối tự động · User ID `{user_id}` · "
+                f"token hết hạn `{record.expires_at:%Y-%m-%d}`."
+            ),
+        )
+    except MetaAuthError as exc:
+        _set_notice("error", f"Threads OAuth failed ({exc.code}): {exc}")
+    finally:
+        st.query_params.clear()
+    st.rerun()
+
+
+def _complete_x_oauth_callback(catalog: dict[str, tuple[Path, object]]) -> None:
+    """Complete an X OAuth 2.0 PKCE flow without exposing code or tokens."""
+
+    callback_code = str(st.query_params.get("code", "") or "").strip()
+    callback_state = str(st.query_params.get("state", "") or "").strip()
+    callback_error = str(st.query_params.get("error", "") or "").strip()
+    if not callback_code and not callback_error:
+        return
+    if not callback_state.startswith("x."):
+        return
+
+    try:
+        context = X_OAUTH_PENDING_STORE.consume(callback_state)
+        if callback_error:
+            raise XAuthError(
+                "x_oauth_cancelled",
+                "X connection was cancelled or permission was not granted.",
+            )
+        known_refs = {
+            str(policy.publishing.credential_ref)
+            for _, policy in catalog.values()
+            if policy.publishing.adapter == "x" and policy.publishing.credential_ref
+        }
+        if context.credential_ref not in known_refs:
+            raise XAuthError(
+                "x_oauth_account",
+                "The X account for this OAuth request is no longer configured.",
+            )
+        access, refresh, expires_in, scopes, user_id, username = XOAuthClient().exchange_code(
+            code=callback_code,
+            context=context,
+        )
+        oauth_runtime = _runtime_env()
+        active_store = EncryptedXTokenStore.from_env(oauth_runtime, base_dir=ROOT)
+        record = XTokenManager(
+            env=oauth_runtime,
+            store=active_store,
+        ).save(
+            context.credential_ref,
+            access_token=access,
+            refresh_token=refresh,
+            expires_in=expires_in,
+            scopes=scopes,
+            user_id=user_id,
+            username=username,
+        )
+        st.session_state[f"runtime_secret_{context.credential_ref}"] = record.access_token
+        st.session_state[f"runtime_refresh_{context.credential_ref}"] = record.refresh_token
+        st.session_state[f"runtime_expiry_{context.credential_ref}"] = record.expires_at.isoformat()
+        st.session_state[f"runtime_user_id_{context.credential_ref}"] = record.user_id
+        st.session_state[f"runtime_username_{context.credential_ref}"] = record.username
+        st.session_state[f"runtime_scopes_{context.credential_ref}"] = " ".join(record.scopes)
+        _set_notice(
+            "success",
+            (
+                f"X đã kết nối tự động · `@{record.username}` · "
+                f"access token hết hạn `{record.expires_at:%Y-%m-%d %H:%M UTC}` "
+                "và sẽ tự refresh."
+            ),
+        )
+    except XAuthError as exc:
+        _set_notice("error", f"X OAuth failed ({exc.code}): {exc}")
+    finally:
+        st.query_params.clear()
+    st.rerun()
+
+
+def _render_x_connections(accounts: list[tuple[str, object]]) -> None:
+    """Render one-click X OAuth connection controls."""
+
+    st.markdown("**X**")
+    if not accounts:
+        st.caption("Chưa có X policy. Tạo một policy ở tab Accounts trước.")
+        return
+    selected_account = st.selectbox(
+        "X account",
+        options=[account_id for account_id, _ in accounts],
+        key="x_connection_account",
+    )
+    policy = next(policy for account_id, policy in accounts if account_id == selected_account)
+    credential_ref = str(policy.publishing.credential_ref)
+    runtime = _runtime_env(
+        {
+            str(item_policy.publishing.credential_ref): _configured_secret(
+                str(item_policy.publishing.credential_ref)
+            )
+            for _, item_policy in accounts
+            if item_policy.publishing.credential_ref
+        }
+    )
+    manager = None
+    status = None
+    try:
+        token_store = EncryptedXTokenStore.from_env(runtime, base_dir=ROOT)
+        manager = XTokenManager(env=runtime, store=token_store)
+        status = manager.status(credential_ref)
+        if status.configured:
+            st.success(
+                f"X connected from `{status.source}` · `@{status.username}` · "
+                f"access expires `{status.expires_at:%Y-%m-%d %H:%M UTC}`"
+            )
+        else:
+            st.warning("X chưa kết nối.")
+        if not status.persistent_rotation:
+            st.caption(
+                "Kết nối chạy trong session, nhưng muốn giữ refresh token qua restart hãy "
+                "cấu hình `CONTENT_AGENT_TOKEN_ENCRYPTION_KEY`."
+            )
+    except XAuthError as exc:
+        st.error(f"X token store: {exc}")
+
+    with st.expander(
+        "Kết nối X tự động bằng OAuth",
+        expanded=not bool(status and status.configured),
+    ):
+        st.caption(
+            "Bấm Connect, cấp quyền tweet.write ở X rồi quay về app. PKCE, code exchange, "
+            "account lookup và refresh-token rotation đều chạy tự động."
+        )
+        client_id_override = st.text_input(
+            "X OAuth 2.0 Client ID",
+            key="runtime_secret_X_CLIENT_ID",
+            placeholder=(
+                "Đang dùng system config" if _configured_secret("X_CLIENT_ID") else "Dán OAuth 2.0 Client ID"
+            ),
+        )
+        client_secret_override = st.text_input(
+            "X OAuth 2.0 Client Secret",
+            type="password",
+            key="runtime_secret_X_CLIENT_SECRET",
+            placeholder=(
+                "Đang dùng system secret" if _configured_secret("X_CLIENT_SECRET") else "Dán Client Secret"
+            ),
+        )
+        redirect_uri = st.text_input(
+            "X OAuth Redirect URI",
+            value=_configured_secret("X_REDIRECT_URI") or "http://127.0.0.1:8501",
+            key="x_oauth_redirect_uri",
+        )
+        client_id = client_id_override or _configured_secret("X_CLIENT_ID")
+        client_secret = client_secret_override or _configured_secret("X_CLIENT_SECRET")
+        authorization_url = "https://developer.x.com/"
+        oauth_ready = bool(
+            credential_ref.strip() and client_id.strip() and client_secret.strip() and redirect_uri.strip()
+        )
+        try:
+            if oauth_ready:
+                pending_state, code_challenge = X_OAUTH_PENDING_STORE.issue(
+                    credential_ref=credential_ref,
+                    client_id=client_id,
+                    client_secret=client_secret,
+                    redirect_uri=redirect_uri,
+                )
+                authorization_url = build_x_authorization_url(
+                    client_id=client_id,
+                    redirect_uri=redirect_uri,
+                    state=pending_state,
+                    code_challenge=code_challenge,
+                )
+        except XAuthError as exc:
+            oauth_ready = False
+            st.error(str(exc))
+        if oauth_ready:
+            safe_authorization_url = escape(authorization_url, quote=True)
+            st.markdown(
+                (
+                    f'<a href="{safe_authorization_url}" target="_self" '
+                    'style="display:block;text-align:center;padding:.7rem 1rem;'
+                    "border-radius:12px;background:linear-gradient(110deg,#111827,#334155);"
+                    'color:white;text-decoration:none;font-weight:700;">Connect X</a>'
+                ),
+                unsafe_allow_html=True,
+            )
+        else:
+            st.button("Connect X", type="primary", width="stretch", disabled=True)
+            st.warning(
+                "Cần X Client ID, Client Secret và Redirect URI. Đặt trong system secrets "
+                "để người dùng chỉ thấy nút Connect."
+            )
+        st.caption(
+            "Scopes: `tweet.read tweet.write users.read offline.access`. "
+            "Meta callback và X callback dùng state prefix riêng, không ghi đè nhau."
+        )
+        st.info(
+            "X live publishing uses pay-per-use API credits. OAuth may connect "
+            "successfully with a zero balance, but X can return HTTP 402 when "
+            "creating a Post. Dry-run does not call X and costs no X API credit."
+        )
+
+    if manager and status and status.configured:
+        if st.button(
+            "Refresh X token ngay",
+            width="stretch",
+            key=f"refresh_x_token_{credential_ref}",
+        ):
+            try:
+                record = manager.refresh(credential_ref)
+                st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
+                st.session_state[f"runtime_refresh_{credential_ref}"] = record.refresh_token
+                st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
+                st.session_state[f"runtime_user_id_{credential_ref}"] = record.user_id
+                st.session_state[f"runtime_username_{credential_ref}"] = record.username
+                st.session_state[f"runtime_scopes_{credential_ref}"] = " ".join(record.scopes)
+                _set_notice(
+                    "success",
+                    f"X token refreshed; hạn access mới `{record.expires_at:%Y-%m-%d %H:%M UTC}`.",
+                )
+                st.rerun()
+            except XAuthError as exc:
+                st.error(str(exc))
+
+
 def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
     """Render platform credentials without exposing their values."""
 
@@ -337,6 +639,18 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
         for account_id, (_, policy) in catalog.items()
         if policy.publishing.adapter == "threads"
     ]
+    x_accounts = [
+        (account_id, policy)
+        for account_id, (_, policy) in catalog.items()
+        if policy.publishing.adapter == "x"
+    ]
+    bluesky_accounts = [
+        (account_id, policy)
+        for account_id, (_, policy) in catalog.items()
+        if policy.publishing.adapter == "bluesky"
+    ]
+    _complete_threads_oauth_callback(catalog)
+    _complete_x_oauth_callback(catalog)
     st.caption(
         "Token nhập tay chỉ ở trong browser session. Token lưu lâu dài được mã hóa "
         "và không nằm trong Markdown hoặc SQLite."
@@ -352,6 +666,58 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
             f"{icon} `{account_id}` · Page `{policy.publishing.target_id}` · "
             f"`{credential_ref or 'no credential_ref'}`"
         )
+
+    _render_x_connections(x_accounts)
+
+    st.markdown("**Bluesky · automatic free-tier**")
+    if not bluesky_accounts:
+        st.caption(
+            "Chưa có Bluesky policy. Tạo một policy ở tab Accounts với adapter `bluesky`."
+        )
+    else:
+        selected_bluesky_account = st.selectbox(
+            "Bluesky account",
+            options=[account_id for account_id, _ in bluesky_accounts],
+            key="bluesky_connection_account",
+        )
+        bluesky_policy = next(
+            policy
+            for account_id, policy in bluesky_accounts
+            if account_id == selected_bluesky_account
+        )
+        bluesky_ref = str(bluesky_policy.publishing.credential_ref)
+        bluesky_source = _credential_source(bluesky_ref)
+        if bluesky_source == "missing":
+            st.warning(
+                f"Chưa có App Password cho `{bluesky_policy.publishing.target_id}`."
+            )
+        else:
+            st.success(
+                f"Bluesky App Password configured from `{bluesky_source}` · "
+                f"`{bluesky_policy.publishing.target_id}`"
+            )
+        with st.expander(
+            "Kết nối Bluesky bằng App Password",
+            expanded=bluesky_source == "missing",
+        ):
+            st.caption(
+                "Tạo App Password trong Bluesky Settings → Privacy and security → "
+                "App passwords. Không nhập mật khẩu chính của tài khoản."
+            )
+            st.text_input(
+                f"{bluesky_ref} (session only)",
+                type="password",
+                key=f"runtime_secret_{bluesky_ref}",
+                placeholder=(
+                    "Đang dùng system secret"
+                    if _configured_secret(bluesky_ref)
+                    else "Dán Bluesky App Password"
+                ),
+            )
+            st.info(
+                "Bluesky không yêu cầu Developer App hoặc API credit. Khi Publish, "
+                "hệ thống tự tạo session ngắn hạn và đăng bài qua API."
+            )
 
     st.markdown("**Threads**")
     if not threads:
@@ -381,11 +747,8 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
         if status.configured:
             st.success(
                 f"Threads token configured from `{status.source}`"
-                + (
-                    f" · expires `{status.expires_at:%Y-%m-%d}`"
-                    if status.expires_at
-                    else " · expiry unknown"
-                )
+                + (f" · expires `{status.expires_at:%Y-%m-%d}`" if status.expires_at else " · expiry unknown")
+                + (f" · User ID `{status.user_id}`" if status.user_id else "")
             )
         else:
             st.warning("Threads chưa kết nối.")
@@ -399,79 +762,13 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
         manager = None
         st.error(f"Threads token store: {exc}")
 
-    manual_token = st.text_input(
-        f"{credential_ref} (session only)",
-        type="password",
-        key=f"runtime_secret_{credential_ref}",
-        placeholder=(
-            "Không bắt buộc · đang dùng token hệ thống"
-            if _configured_secret(credential_ref)
-            else "Dán Threads long-lived token"
-        ),
-    )
-    token_days = st.number_input(
-        "Token còn hiệu lực khoảng bao nhiêu ngày?",
-        min_value=1,
-        max_value=60,
-        value=60,
-        key=f"threads_token_days_{credential_ref}",
-        help="Dùng expires_in Meta trả về nếu bạn biết giá trị chính xác.",
-    )
-    if st.button(
-        "Lưu/kích hoạt Threads token",
-        width="stretch",
-        disabled=not bool(manual_token.strip()),
-        key=f"save_threads_token_{credential_ref}",
-    ):
-        try:
-            refreshed_runtime = _runtime_env()
-            active_store = EncryptedTokenStore.from_env(refreshed_runtime, base_dir=ROOT)
-            active_manager = ThreadsTokenManager(env=refreshed_runtime, store=active_store)
-            record = active_manager.save_long_lived_token(
-                credential_ref,
-                access_token=manual_token,
-                expires_in=int(token_days) * 24 * 60 * 60,
-                user_id=str(policy.publishing.target_id),
-            )
-            st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
-            st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
-            _set_notice(
-                "success",
-                (
-                    "Threads token đã được mã hóa và lưu lâu dài."
-                    if active_store
-                    else "Threads token đang hoạt động trong browser session này."
-                ),
-            )
-            st.rerun()
-        except MetaAuthError as exc:
-            st.error(str(exc))
-
-    if manager and status and status.configured and status.expires_at:
-        if st.button(
-            "Refresh Threads token ngay",
-            width="stretch",
-            key=f"refresh_threads_token_{credential_ref}",
-        ):
-            try:
-                record = manager.refresh(credential_ref)
-                st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
-                st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
-                _set_notice(
-                    "success",
-                    f"Threads token refreshed; hạn mới `{record.expires_at:%Y-%m-%d}`.",
-                )
-                st.rerun()
-            except MetaAuthError as exc:
-                st.error(str(exc))
-
     with st.expander(
-        "OAuth setup · lấy Threads token",
+        "Kết nối Threads tự động bằng OAuth",
         expanded=not bool(status and status.configured),
     ):
         st.caption(
-            "Tạo Meta App có Threads use case, cấu hình redirect URI, rồi dùng nút đăng nhập. "
-            "App Secret chỉ dùng phía server trong phiên này hoặc từ system secrets."
+            "Bấm Connect, cấp quyền ở Meta rồi quay về app. Hệ thống tự đổi code, lấy "
+            "long-lived token và lưu an toàn; bạn không cần copy code hoặc access token."
         )
         app_id = st.text_input(
             "Threads App ID",
@@ -483,9 +780,7 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
             type="password",
             key="runtime_secret_THREADS_APP_SECRET",
             placeholder=(
-                "Đang dùng system secret"
-                if _configured_secret("THREADS_APP_SECRET")
-                else "Dán App Secret"
+                "Đang dùng system secret" if _configured_secret("THREADS_APP_SECRET") else "Dán App Secret"
             ),
         )
         redirect_uri = st.text_input(
@@ -493,74 +788,122 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
             value=_configured_secret("THREADS_REDIRECT_URI") or "http://localhost:8501",
             key="threads_oauth_redirect_uri",
         )
-        state_key = f"threads_oauth_state_{credential_ref}"
-        if state_key not in st.session_state:
-            st.session_state[state_key] = token_urlsafe(24)
+        app_secret = app_secret_override or _configured_secret("THREADS_APP_SECRET")
+        authorization_url = "https://developers.facebook.com/apps/"
+        oauth_ready = bool(
+            credential_ref.strip() and app_id.strip() and app_secret.strip() and redirect_uri.strip()
+        )
         try:
-            authorization_url = build_threads_authorization_url(
-                app_id=app_id,
-                redirect_uri=redirect_uri,
-                state=st.session_state[state_key],
-                include_keyword_search=bool(policy.publishing.trend_search),
-            )
-        except MetaAuthError:
-            authorization_url = "https://developers.facebook.com/apps/"
-        st.link_button(
-            "1 · Đăng nhập và cấp quyền Threads",
-            authorization_url,
-            width="stretch",
-            disabled=not bool(app_id.strip() and redirect_uri.strip()),
-        )
-        callback_code = str(st.query_params.get("code", "") or "")
-        callback_state = str(st.query_params.get("state", "") or "")
-        authorization_code = st.text_input(
-            "2 · Authorization code",
-            value=callback_code,
-            key="threads_oauth_code",
-            help="App tự đọc query `code` sau redirect; bạn cũng có thể paste code thủ công.",
-        )
-        if st.button(
-            "3 · Exchange code và kết nối",
-            type="primary",
-            width="stretch",
-            disabled=not bool(authorization_code.strip()),
-            key=f"exchange_threads_code_{credential_ref}",
-        ):
-            try:
-                if callback_state and callback_state != st.session_state[state_key]:
-                    raise MetaAuthError(
-                        "threads_oauth_state",
-                        "OAuth state does not match this browser session. Start the login flow again.",
-                    )
-                app_secret = app_secret_override or _configured_secret("THREADS_APP_SECRET")
-                long_token, user_id, expires_in = ThreadsOAuthClient().exchange_code(
-                    code=authorization_code,
+            if oauth_ready:
+                pending_state = THREADS_OAUTH_PENDING_STORE.issue(
+                    credential_ref=credential_ref,
                     app_id=app_id,
                     app_secret=app_secret,
                     redirect_uri=redirect_uri,
                 )
-                oauth_runtime = _runtime_env()
-                active_store = EncryptedTokenStore.from_env(oauth_runtime, base_dir=ROOT)
-                record = ThreadsTokenManager(
-                    env=oauth_runtime,
-                    store=active_store,
-                ).save_long_lived_token(
+                authorization_url = build_threads_authorization_url(
+                    app_id=app_id,
+                    redirect_uri=redirect_uri,
+                    state=pending_state,
+                    include_keyword_search=bool(policy.publishing.trend_search),
+                )
+        except MetaAuthError as exc:
+            oauth_ready = False
+            st.error(str(exc))
+        if oauth_ready:
+            safe_authorization_url = escape(authorization_url, quote=True)
+            st.markdown(
+                (
+                    f'<a href="{safe_authorization_url}" target="_self" '
+                    'style="display:block;text-align:center;padding:.7rem 1rem;'
+                    "border-radius:12px;background:linear-gradient(110deg,#6d5dfc,#4f46e5);"
+                    'color:white;text-decoration:none;font-weight:700;">Connect Threads</a>'
+                ),
+                unsafe_allow_html=True,
+            )
+        else:
+            st.button("Connect Threads", type="primary", width="stretch", disabled=True)
+            st.warning(
+                "Cần App ID, App Secret và Redirect URI. Có thể đặt chúng trong system "
+                "secrets để người dùng chỉ thấy nút Connect."
+            )
+        st.caption(
+            "Sau khi Allow, Meta quay lại đúng tab này; callback tự hoàn tất kết nối và hiển thị User ID."
+        )
+
+    if manager and status and status.configured and status.expires_at:
+        if st.button(
+            "Refresh Threads token ngay",
+            width="stretch",
+            key=f"refresh_threads_token_{credential_ref}",
+        ):
+            try:
+                record = manager.refresh(credential_ref)
+                st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
+                st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
+                if record.user_id:
+                    st.session_state[f"runtime_user_id_{credential_ref}"] = record.user_id
+                _set_notice(
+                    "success",
+                    f"Threads token refreshed; hạn mới `{record.expires_at:%Y-%m-%d}`.",
+                )
+                st.rerun()
+            except MetaAuthError as exc:
+                st.error(str(exc))
+
+    with st.expander("Dự phòng · nhập long-lived token thủ công", expanded=False):
+        st.caption("Chỉ dùng khi OAuth không khả dụng. Token không được ghi vào Markdown hoặc SQLite.")
+        manual_token = st.text_input(
+            f"{credential_ref} (session only)",
+            type="password",
+            key=f"runtime_secret_{credential_ref}",
+            placeholder=(
+                "Không bắt buộc · đang dùng token hệ thống"
+                if _configured_secret(credential_ref)
+                else "Dán Threads long-lived token"
+            ),
+        )
+        token_days = st.number_input(
+            "Token còn hiệu lực khoảng bao nhiêu ngày?",
+            min_value=1,
+            max_value=60,
+            value=60,
+            key=f"threads_token_days_{credential_ref}",
+            help="Dùng expires_in Meta trả về nếu bạn biết giá trị chính xác.",
+        )
+        if st.button(
+            "Lưu/kích hoạt Threads token",
+            width="stretch",
+            disabled=not bool(manual_token.strip()),
+            key=f"save_threads_token_{credential_ref}",
+        ):
+            try:
+                refreshed_runtime = _runtime_env()
+                active_store = EncryptedTokenStore.from_env(refreshed_runtime, base_dir=ROOT)
+                active_manager = ThreadsTokenManager(env=refreshed_runtime, store=active_store)
+                target_id = str(policy.publishing.target_id)
+                user_id = None if target_id == "me" or target_id.startswith("000") else target_id
+                record = active_manager.save_long_lived_token(
                     credential_ref,
-                    access_token=long_token,
-                    expires_in=expires_in,
+                    access_token=manual_token,
+                    expires_in=int(token_days) * 24 * 60 * 60,
                     user_id=user_id,
                 )
                 st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
                 st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
-                st.session_state[state_key] = token_urlsafe(24)
-                st.query_params.clear()
+                if record.user_id:
+                    st.session_state[f"runtime_user_id_{credential_ref}"] = record.user_id
                 _set_notice(
                     "success",
-                    f"Threads connected · User ID `{user_id}` · expires `{record.expires_at:%Y-%m-%d}`.",
+                    (
+                        "Threads token đã được mã hóa và lưu lâu dài."
+                        if active_store
+                        else "Threads token đang hoạt động trong browser session này."
+                    ),
                 )
                 st.rerun()
             except MetaAuthError as exc:
-                st.error(f"Threads OAuth failed ({exc.code}): {exc}")
+                st.error(str(exc))
 
 
 def _invalidate_snapshot_download() -> None:
@@ -846,7 +1189,7 @@ snapshot_bundle = _snapshot_download_bundle(store, database_path, runs)
 
 with st.sidebar:
     with st.expander(
-        "🌐 Facebook & Threads",
+        "🌐 Facebook, Threads, X & Bluesky",
         expanded=False,
     ):
         _render_social_connections(catalog)
@@ -934,8 +1277,7 @@ with create_tab:
                 "Kênh & phong cách",
                 options=list(catalog),
                 format_func=lambda account_id: (
-                    f"{catalog[account_id][1].platform} · {account_id} · "
-                    f"{catalog[account_id][1].tone}"
+                    f"{catalog[account_id][1].platform} · {account_id} · {catalog[account_id][1].tone}"
                 ),
                 help=(
                     "Account policy vẫn tách riêng để người dùng không bao giờ đặt token "
@@ -1026,10 +1368,7 @@ with create_tab:
                             )
                         run_id = result.run_id
                         state = result.workflow_state.value
-                        message = (
-                            f"AI đã tạo content cho {result.policy.account_id}; "
-                            f"trạng thái `{state}`."
-                        )
+                        message = f"AI đã tạo content cho {result.policy.account_id}; trạng thái `{state}`."
                     else:
                         with st.spinner("Đang kiểm tra policy và tạo bản nháp có audit…"):
                             imported = import_publish_document(
@@ -1040,8 +1379,7 @@ with create_tab:
                         run_id = imported.run_id
                         state = imported.workflow_state.value
                         message = (
-                            f"Đã nhập bài hoàn chỉnh cho {imported.policy.account_id}; "
-                            f"trạng thái `{state}`."
+                            f"Đã nhập bài hoàn chỉnh cho {imported.policy.account_id}; trạng thái `{state}`."
                         )
                         if not imported.hard_rule_passed:
                             message += " Bài có hard-rule violation và bắt buộc phải sửa trong Review."
@@ -1353,7 +1691,7 @@ with publish_tab:
         dry_column, live_column = st.columns(2, gap="large")
         with dry_column:
             st.subheader("Optional safety check")
-            st.caption("Dry-run does not resolve the Meta token and does not call Meta.")
+            st.caption("Dry-run does not resolve a social token or call an external platform.")
             if st.button(
                 "Run publishing dry-run",
                 type="primary",
@@ -1376,7 +1714,57 @@ with publish_tab:
             st.warning("Clicking Publish can create a real external post immediately.")
             credential_ref = publish_policy.publishing.credential_ref
             session_token = ""
-            if credential_ref:
+            social_ready = True
+            if credential_ref and publish_policy.publishing.adapter == "threads":
+                try:
+                    publish_runtime = _runtime_env()
+                    publish_token_store = EncryptedTokenStore.from_env(
+                        publish_runtime,
+                        base_dir=ROOT,
+                    )
+                    social_ready = (
+                        ThreadsTokenManager(
+                            env=publish_runtime,
+                            store=publish_token_store,
+                        )
+                        .status(credential_ref)
+                        .configured
+                    )
+                except MetaAuthError as exc:
+                    social_ready = False
+                    st.error(f"Threads token store: {exc}")
+                if social_ready:
+                    st.success("Threads đã kết nối bằng OAuth; không cần nhập access token.")
+                else:
+                    st.warning(
+                        "Threads chưa kết nối. Mở **Facebook, Threads, X & Bluesky** ở sidebar và bấm "
+                        "**Connect Threads** trước khi publish."
+                    )
+            elif credential_ref and publish_policy.publishing.adapter == "x":
+                try:
+                    publish_runtime = _runtime_env()
+                    publish_token_store = EncryptedXTokenStore.from_env(
+                        publish_runtime,
+                        base_dir=ROOT,
+                    )
+                    x_status = XTokenManager(
+                        env=publish_runtime,
+                        store=publish_token_store,
+                    ).status(credential_ref)
+                    social_ready = x_status.configured
+                except XAuthError as exc:
+                    social_ready = False
+                    st.error(f"X token store: {exc}")
+                if social_ready:
+                    st.success(
+                        f"X đã kết nối bằng OAuth với `@{x_status.username}`; không cần nhập access token."
+                    )
+                else:
+                    st.warning(
+                        "X chưa kết nối. Mở **Facebook, Threads, X & Bluesky** ở sidebar và bấm "
+                        "**Connect X** trước khi publish."
+                    )
+            elif credential_ref:
                 session_token = st.text_input(
                     f"{credential_ref} (session only)",
                     type="password",
@@ -1387,14 +1775,16 @@ with publish_tab:
                         else "Paste current Meta token"
                     ),
                 )
-            placeholder_target = str(publish_policy.publishing.target_id or "").startswith("000")
+            placeholder_target = publish_policy.publishing.adapter not in {"threads", "x"} and str(
+                publish_policy.publishing.target_id or ""
+            ).startswith("000")
             if placeholder_target:
                 st.warning("Live publishing is locked because this policy still has a placeholder target ID.")
             if st.button(
                 "Publish live now",
                 type="primary",
                 width="stretch",
-                disabled=placeholder_target,
+                disabled=placeholder_target or not social_ready,
                 key="publish_live",
             ):
                 try:
@@ -1580,19 +1970,26 @@ with accounts_tab:
             st.markdown("**Publishing configuration**")
             adapter = st.selectbox(
                 "Publisher adapter",
-                options=("mock", "threads", "facebook_page"),
-                help="Choose mock while learning. Real adapters still require target ID and token.",
+                options=("mock", "threads", "facebook_page", "x", "bluesky"),
+                help=(
+                    "Choose mock while learning. Facebook needs a Page ID; "
+                    "Threads/X use the OAuth account (`me`); Bluesky uses a full handle."
+                ),
             )
             approval_required = st.checkbox(
                 "Require human approval before publishing",
                 value=True,
             )
             target_id = st.text_input(
-                "Target ID · required for Facebook Page or Threads",
+                "Target · Facebook Page ID; Bluesky handle; Threads/X tự dùng me",
+                help=(
+                    "Để trống khi chọn Threads hoặc X. Với Bluesky, nhập đầy đủ handle "
+                    "như tenban.bsky.social."
+                ),
             )
             credential_ref = st.text_input(
-                "Token environment variable · uppercase name only",
-                placeholder="THREADS_MY_ACCOUNT_TOKEN",
+                "Secret environment variable · uppercase name only",
+                placeholder="BLUESKY_MY_ACCOUNT_APP_PASSWORD",
             )
             topic_tag = st.text_input("Threads fallback topic/community tag")
             topic_candidates_text = st.text_area(
@@ -1626,7 +2023,7 @@ with accounts_tab:
                         usefulness_weight=int(usefulness),
                         originality_weight=int(originality),
                         adapter=adapter,
-                        target_id=target_id,
+                        target_id=("me" if adapter in {"threads", "x"} else target_id),
                         credential_ref=credential_ref,
                         approval_required=approval_required,
                         topic_tag=topic_tag,
@@ -1904,11 +2301,13 @@ with help_tab:
         - Source content is stored with the run for review lineage and is treated
           as untrusted data, not as hidden agent instructions.
         - `approval_required: true` keeps every passing draft in the human queue.
-        - Dry-run cannot create an external Meta post.
+        - Dry-run cannot create an external social post.
         - Live Publish is one click, but backend workflow/permission/credential/
           target/idempotency guards remain mandatory.
         - Threads tokens can refresh silently before expiry when encrypted token
           storage is configured; an already-expired token requires OAuth reconnect.
+        - X uses OAuth 2.0 PKCE. With `offline.access`, access and refresh tokens
+          rotate silently in encrypted storage; revoked consent requires reconnect.
         - The operational store is one canonical SQLite database. Each download
           gets a random unique filename; at most 20 local snapshots are retained.
         """

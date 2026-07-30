@@ -56,7 +56,7 @@ English
 
 ## Publishing
 - adapter: threads
-- target_id: 000000000000002
+- target_id: me
 - credential_ref: THREADS_RESPONSIBLE_AI_TOKEN
 - approval_required: true
 - topic_tag: Responsible AI
