@@ -88,211 +88,598 @@ def _inject_styles() -> None:
     st.markdown(
         """
         <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
         :root {
-          --ink: #14213d;
-          --muted: #667085;
+          --ink: #0f172a;
+          --ink-muted: #64748b;
           --brand: #0f766e;
-          --brand-2: #14213d;
+          --brand-light: #14b8a6;
+          --brand-glow: rgba(20, 184, 166, 0.15);
           --panel: #ffffff;
+          --border: #e2e8f0;
         }
+
+        html, body, [class*="css"], .stApp {
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+
+        code, pre, [data-testid="stCode"] * {
+          font-family: 'JetBrains Mono', monospace !important;
+        }
+
         .stApp {
-          background: #f3f5f7;
+          background-color: #f8fafc;
+          background-image: 
+            radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.05) 0px, transparent 45%),
+            radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 35%);
+          background-attachment: fixed;
         }
+
         .block-container {
-          max-width: 1240px;
-          padding-top: 2.2rem;
-          padding-bottom: 3rem;
+          max-width: 1200px;
+          padding-top: 1.75rem;
+          padding-bottom: 3.5rem;
         }
+
+        /* Modern Workspace Hero Header */
         .workspace-header {
-          display:block;
-          margin:0 0 .65rem;
-          padding:1.15rem 1.3rem 1.2rem;
-          background:#ffffff;
-          border:1px solid #d7dce2;
-          border-left:4px solid #0f766e;
-          border-radius:6px;
-          box-shadow:0 2px 8px rgba(20,33,61,.04);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin: 0 0 1rem;
+          padding: 0.9rem 1.35rem;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+          position: relative;
+          overflow: hidden;
+        }
+        .workspace-header::before {
+          content: '';
+          position: absolute;
+          top: 0; left: 0; right: 0; height: 3px;
+          background: linear-gradient(90deg, #0f766e 0%, #14b8a6 50%, #6366f1 100%);
         }
         .workspace-header h1 {
-          color:#14213d;
-          font-size:1.55rem;
-          line-height:1.2;
-          letter-spacing:-.025em;
-          margin:.2rem 0 0;
+          color: #0f172a;
+          font-size: 1.3rem;
+          font-weight: 800;
+          letter-spacing: -0.025em;
+          margin: 0.15rem 0 0;
+          line-height: 1.2;
         }
-        .workspace-header p { color:#667085; margin:.45rem 0 0; font-size:.92rem; }
-        .eyebrow { color:#0f766e; font-size:.68rem; font-weight:800; letter-spacing:.12em; }
-        [data-testid="stSidebar"] {
-          background: #14213d;
-          border-right: 1px solid #243555;
+        .workspace-header p {
+          color: #64748b;
+          margin: 0;
+          font-size: 0.85rem;
+          font-weight: 450;
         }
-        [data-testid="stSidebar"] h1,
-        [data-testid="stSidebar"] h2,
-        [data-testid="stSidebar"] h3,
-        [data-testid="stSidebar"] label,
-        [data-testid="stSidebar"] p {
-          color: #eef2ff;
-        }
-        [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-          color: #b8c3d9;
-        }
-        [data-testid="stSidebar"] input {
-          color: #111827 !important;
-          background: #ffffff !important;
-          border-radius: 4px;
-        }
-        [data-testid="stSidebar"] button {
-          color: #172033 !important;
-          background: #f8fafc;
-          border: 1px solid rgba(148,163,184,.42);
-          border-radius: 4px;
+        .eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          color: #0f766e;
+          background: rgba(15, 118, 110, 0.08);
+          padding: 0.18rem 0.6rem;
+          border-radius: 9999px;
+          font-size: 0.68rem;
           font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          border: 1px solid rgba(15, 118, 110, 0.15);
         }
-        [data-testid="stSidebar"] button p {
+
+        /* 100% Crisp Pure Light Sidebar */
+        section[data-testid="stSidebar"],
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarUserContent"],
+        section[data-testid="stSidebar"] > div {
+          background-color: #ffffff !important;
+          background: #ffffff !important;
+        }
+        section[data-testid="stSidebar"] {
+          border-right: 1px solid #eef2f6 !important;
+          box-shadow: 1px 0 10px rgba(15, 23, 42, 0.02) !important;
+        }
+        section[data-testid="stSidebar"] * {
+          color-scheme: light !important;
+        }
+        section[data-testid="stSidebar"] h1,
+        section[data-testid="stSidebar"] h2,
+        section[data-testid="stSidebar"] h3 {
+          color: #0f172a !important;
+          font-weight: 750 !important;
+          letter-spacing: -0.025em !important;
+        }
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] label,
+        section[data-testid="stSidebar"] span {
+          color: #334155 !important;
+        }
+        section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+          color: #64748b !important;
+          font-size: 0.82rem !important;
+        }
+        section[data-testid="stSidebar"] input {
+          color: #0f172a !important;
+          background-color: #ffffff !important;
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 8px !important;
+          transition: all 0.2s ease !important;
+        }
+        section[data-testid="stSidebar"] input:focus {
+          border-color: #0f766e !important;
+          background-color: #ffffff !important;
+          box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12) !important;
+        }
+        section[data-testid="stSidebar"] button {
+          color: #1e293b !important;
+          background-color: #ffffff !important;
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 8px !important;
+          font-weight: 600 !important;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+          transition: all 0.2s ease !important;
+        }
+        section[data-testid="stSidebar"] button p {
           color: inherit !important;
         }
-        [data-testid="stSidebar"] button[kind="primary"] {
-          color: #ffffff !important;
-          background: #0f766e;
-          border: 0;
+        section[data-testid="stSidebar"] button:hover {
+          background-color: #f8fafc !important;
+          border-color: #cbd5e1 !important;
+          color: #0f172a !important;
+          transform: translateY(-1px);
         }
-        [data-testid="stSidebar"] details {
-          background: rgba(255,255,255,.055);
-          border: 1px solid rgba(148,163,184,.16);
+        section[data-testid="stSidebar"] details {
+          background-color: #f8fafc !important;
+          border: 1px solid #eef2f6 !important;
+          border-radius: 10px !important;
+          padding: 0.25rem 0.5rem !important;
+          margin-bottom: 0.65rem !important;
+        }
+        section[data-testid="stSidebar"] summary {
+          font-weight: 600 !important;
+          color: #1e293b !important;
+        }
+        section[data-testid="stSidebar"] code {
+          color: #0f766e !important;
+          background: rgba(15, 118, 110, 0.08) !important;
           border-radius: 4px;
-          padding: .15rem .35rem;
+          padding: 0.12rem 0.35rem;
         }
-        [data-testid="stSidebar"] code {
-          color: #dbeafe;
-          background: rgba(99,102,241,.24);
-          border-radius: 6px;
-          padding: .1rem .35rem;
+        section[data-testid="stSidebar"] [data-testid="stMetric"] {
+          background-color: #f8fafc !important;
+          border: 1px solid #eef2f6 !important;
+          border-radius: 10px !important;
+          padding: 0.55rem 0.75rem !important;
         }
-        [data-testid="stSidebar"] [data-testid="stAlert"] * { color: inherit; }
-        .hero {
-          border-radius: 6px;
-          padding: 1.6rem 1.8rem;
-          color: white;
-          background: #14213d;
-          border-left: 6px solid #0f766e;
-          box-shadow: 0 8px 20px rgba(20,33,61,.12);
-          margin-bottom: 1rem;
+        section[data-testid="stSidebar"] [data-testid="stMetricValue"] {
+          color: #0f172a !important;
+          font-size: 1.35rem !important;
         }
-        .hero h1 { margin: 0 0 .35rem; font-size: 2rem; letter-spacing: -.025em; }
-        .hero p { margin: 0; opacity: .9; font-size: 1.04rem; }
-        .flow {
-          display: grid;
-          grid-template-columns: repeat(6, minmax(105px, 1fr));
-          gap: .55rem;
-          margin: .8rem 0 1.3rem;
-        }
-        .flow-step {
-          background: var(--panel);
-          border: 1px solid rgba(148,163,184,.25);
-          border-radius: 4px;
-          padding: .72rem .8rem;
-          box-shadow: none;
-          font-size: .82rem;
-          color: var(--ink);
-        }
-        .flow-step b {
-          display: block;
-          color: var(--brand);
-          font-size: .72rem;
+        section[data-testid="stSidebar"] [data-testid="stMetricLabel"] p {
+          color: #64748b !important;
+          font-size: 0.72rem !important;
+          font-weight: 600 !important;
           text-transform: uppercase;
-          letter-spacing: .06em;
-          margin-bottom: .18rem;
         }
+
+        /* Segmented Pill Tabs (Apple / Linear / Vercel style) */
+        div[data-testid="stTabs"] [role="tablist"],
+        div[data-baseweb="tab-list"],
+        [data-testid="stTabs"] [role="tablist"] {
+          background-color: #f1f5f9 !important;
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 12px !important;
+          padding: 4px !important;
+          gap: 4px !important;
+          margin-bottom: 1.25rem !important;
+          display: flex !important;
+          width: 100% !important;
+        }
+        div[data-testid="stTabs"] [role="tab"],
+        div[data-baseweb="tab"],
+        button[data-baseweb="tab"],
+        [data-testid="stTabs"] button {
+          background-color: transparent !important;
+          border-radius: 8px !important;
+          border: none !important;
+          padding: 7px 18px !important;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          cursor: pointer !important;
+          position: relative !important;
+        }
+        div[data-testid="stTabs"] [role="tab"] p,
+        div[data-baseweb="tab"] p,
+        button[data-baseweb="tab"] p,
+        [data-testid="stTabs"] button p {
+          font-weight: 600 !important;
+          font-size: 0.88rem !important;
+          color: #64748b !important;
+          margin: 0 !important;
+          transition: all 0.2s ease !important;
+        }
+        div[data-testid="stTabs"] [role="tab"][aria-selected="true"],
+        div[data-baseweb="tab"][aria-selected="true"],
+        button[data-baseweb="tab"][aria-selected="true"],
+        [data-testid="stTabs"] button[aria-selected="true"] {
+          background-color: #ffffff !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+        }
+        div[data-testid="stTabs"] [role="tab"][aria-selected="true"] p,
+        div[data-baseweb="tab"][aria-selected="true"] p,
+        button[data-baseweb="tab"][aria-selected="true"] p,
+        [data-testid="stTabs"] button[aria-selected="true"] p {
+          color: #0f172a !important;
+          font-weight: 750 !important;
+        }
+        div[data-testid="stTabs"] [role="tab"]:hover,
+        div[data-baseweb="tab"]:hover,
+        button[data-baseweb="tab"]:hover,
+        [data-testid="stTabs"] button:hover {
+          color: #0f172a !important;
+          background-color: rgba(255, 255, 255, 0.6) !important;
+        }
+        div[data-testid="stTabs"] [role="tab"]:hover p,
+        div[data-baseweb="tab"]:hover p,
+        button[data-baseweb="tab"]:hover p,
+        [data-testid="stTabs"] button:hover p {
+          color: #0f172a !important;
+        }
+        /* Hide default underline / borders in Streamlit tabs */
+        div[data-testid="stTabs"] [role="tab"] > div:nth-child(2),
+        div[data-baseweb="tab-border"],
+        div[data-baseweb="tab-highlight"],
+        div[data-testid="stTabs"] hr {
+          display: none !important;
+          opacity: 0 !important;
+          height: 0 !important;
+        }
+
+        /* Premium Buttons with Guaranteed Contrast */
+        button[kind="primary"],
+        button[data-testid="baseButton-primary"],
+        div[data-testid="stForm"] button[kind="primary"],
+        .stButton > button[kind="primary"] {
+          background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%) !important;
+          color: #ffffff !important;
+          border: none !important;
+          border-radius: 10px !important;
+          font-weight: 600 !important;
+          box-shadow: 0 4px 14px rgba(15, 118, 110, 0.28) !important;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          padding: 0.55rem 1.25rem !important;
+        }
+        button[kind="primary"] *,
+        button[kind="primary"] p,
+        button[kind="primary"] span,
+        button[kind="primary"] div,
+        button[data-testid="baseButton-primary"] *,
+        button[data-testid="baseButton-primary"] p,
+        button[data-testid="baseButton-primary"] span,
+        div[data-testid="stForm"] button[kind="primary"] *,
+        div[data-testid="stForm"] button[kind="primary"] p,
+        .stButton > button[kind="primary"] *,
+        .stButton > button[kind="primary"] p {
+          color: #ffffff !important;
+          font-weight: 650 !important;
+          letter-spacing: 0.01em !important;
+        }
+        button[kind="primary"]:hover,
+        button[data-testid="baseButton-primary"]:hover {
+          transform: translateY(-1px) !important;
+          box-shadow: 0 6px 20px rgba(15, 118, 110, 0.38) !important;
+          filter: brightness(1.05) !important;
+        }
+        button[kind="secondary"],
+        button[data-testid="baseButton-secondary"],
+        .stButton > button[kind="secondary"] {
+          background: #ffffff !important;
+          color: #1e293b !important;
+          border: 1px solid #cbd5e1 !important;
+          border-radius: 10px !important;
+          font-weight: 600 !important;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          padding: 0.55rem 1.25rem !important;
+        }
+        button[kind="secondary"] *,
+        button[kind="secondary"] p,
+        button[kind="secondary"] span,
+        button[data-testid="baseButton-secondary"] *,
+        button[data-testid="baseButton-secondary"] p,
+        button[data-testid="baseButton-secondary"] span,
+        .stButton > button[kind="secondary"] *,
+        .stButton > button[kind="secondary"] p {
+          color: #1e293b !important;
+          font-weight: 600 !important;
+        }
+        button[kind="secondary"]:hover,
+        button[data-testid="baseButton-secondary"]:hover {
+          background: #f8fafc !important;
+          border-color: #94a3b8 !important;
+          transform: translateY(-1px) !important;
+          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06) !important;
+        }
+
+        /* Modern Metric Cards */
         [data-testid="stMetric"] {
-          background: var(--panel);
-          border: 1px solid rgba(148,163,184,.22);
-          border-radius: 4px;
-          padding: .8rem 1rem;
-          box-shadow: none;
+          background: #ffffff;
+          border: 1px solid rgba(226, 232, 240, 0.85);
+          border-radius: 14px;
+          padding: 0.95rem 1.2rem;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+          transition: all 0.2s ease;
         }
-        [data-testid="stTabs"] {
-          background:#ffffff;
-          border:1px solid #d7dce2;
-          border-radius:6px;
-          padding:0 .45rem;
-          margin-bottom:1rem;
+        [data-testid="stMetric"]:hover {
+          border-color: #cbd5e1;
+          box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+          transform: translateY(-1px);
         }
-        [data-testid="stTabs"] button { font-weight:650; padding:.72rem .9rem; }
+        [data-testid="stMetricLabel"] p {
+          font-size: 0.78rem !important;
+          font-weight: 600 !important;
+          color: #64748b !important;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        [data-testid="stMetricValue"] {
+          color: #0f172a !important;
+          font-weight: 800 !important;
+          font-size: 1.6rem !important;
+          letter-spacing: -0.03em;
+        }
+
+        /* Forms & Containers */
         div[data-testid="stForm"] {
-          background: rgba(255,255,255,.72);
-          border: 1px solid rgba(148,163,184,.25);
-          border-radius: 6px;
-          padding: 1.15rem;
-          box-shadow: none;
+          background: #ffffff;
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          border-radius: 16px;
+          padding: 1.4rem 1.5rem;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
         }
-        .hint-card {
-          border-left: 4px solid var(--brand);
-          background: rgba(255,255,255,.82);
-          border-radius: 4px;
-          padding: .9rem 1rem;
-          margin: .5rem 0;
-        }
-        .composer-intro {
-          border: 1px solid rgba(109,93,252,.2);
-          background: #edf7f5;
-          border-radius: 4px;
-          padding: 1rem 1.15rem;
-          margin: .4rem 0 1rem;
-        }
-        .composer-intro strong {
-          display: block;
-          color: #0f5f59;
-          font-size: 1.03rem;
-          margin-bottom: .25rem;
-        }
-        .status-chip {
-          display: inline-block;
-          border-radius: 999px;
-          padding: .2rem .55rem;
-          margin: .08rem 0 .45rem;
-          color: #d1fae5;
-          background: rgba(16,185,129,.16);
-          border: 1px solid rgba(52,211,153,.28);
-          font-size: .78rem;
-          font-weight: 700;
-        }
+
+        /* Channel, Analytics & Help Cards */
         .channel-card, .analytics-channel, .help-card {
-          background:#ffffff;
-          border:1px solid #d7dce2;
-          border-top:5px solid var(--platform, #0f766e);
-          border-radius:8px;
-          padding:1rem 1.05rem;
-          box-shadow:0 7px 18px rgba(20,33,61,.08);
+          background: #ffffff;
+          border: 1px solid rgba(226, 232, 240, 0.85);
+          border-top: 4px solid var(--platform, #0f766e);
+          border-radius: 14px;
+          padding: 1.2rem 1.25rem;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .channel-card { min-height:154px; margin:.25rem 0 .8rem; }
-        .analytics-channel { min-height:116px; margin:.15rem 0 .85rem; }
-        .help-card { min-height:142px; margin:.15rem 0 .75rem; }
+        .channel-card { min-height: 154px; margin: 0.25rem 0 0.8rem; }
+        .analytics-channel { min-height: 116px; margin: 0.15rem 0 0.85rem; }
+        .help-card { min-height: 142px; margin: 0.15rem 0 0.75rem; }
+        .channel-card:hover, .analytics-channel:hover, .help-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.09);
+          border-color: rgba(203, 213, 225, 0.9);
+        }
+
         .platform-title {
-          display:flex;
-          align-items:center;
-          gap:.65rem;
-          color:#14213d;
-          font-weight:800;
-          margin-bottom:.65rem;
+          display: flex;
+          align-items: center;
+          gap: 0.65rem;
+          color: #0f172a;
+          font-weight: 750;
+          font-size: 1.05rem;
+          margin-bottom: 0.5rem;
         }
         .platform-mark {
-          display:inline-flex;
-          align-items:center;
-          justify-content:center;
-          width:2rem;
-          height:2rem;
-          border-radius:6px;
-          color:#ffffff;
-          background:var(--platform, #0f766e);
-          font-weight:900;
-          font-size:.82rem;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 2rem;
+          height: 2rem;
+          border-radius: 8px;
+          color: #ffffff;
+          background: var(--platform, #0f766e);
+          font-weight: 800;
+          font-size: 0.82rem;
         }
-        .card-kicker { color:#667085; font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
-        .card-value { color:#14213d; font-size:1.35rem; font-weight:800; margin:.15rem 0; }
-        .card-copy { color:#667085; font-size:.84rem; line-height:1.45; margin:0; }
-        @media (max-width: 900px) {
-          .flow { grid-template-columns: repeat(2, 1fr); }
-          .hero h1 { font-size: 1.8rem; }
+        .card-kicker { color: #64748b; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+        .card-value { color: #0f172a; font-size: 1.4rem; font-weight: 800; margin: 0.15rem 0; letter-spacing: -0.02em; }
+        .card-copy { color: #64748b; font-size: 0.85rem; line-height: 1.45; margin: 0; }
+
+        /* Status Chips */
+        .status-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.35rem;
+          border-radius: 9999px;
+          padding: 0.2rem 0.65rem;
+          margin: 0.1rem 0 0.45rem;
+          color: #047857;
+          background: #ecfdf5;
+          border: 1px solid #a7f3d0;
+          font-size: 0.76rem;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+        }
+
+        /* Modern Empty State Card */
+        .empty-state-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 2.75rem 2rem;
+          background: #ffffff;
+          border: 1.5px dashed #cbd5e1;
+          border-radius: 16px;
+          margin: 1rem 0 1.5rem;
+          transition: all 0.2s ease;
+        }
+        .empty-state-card:hover {
+          border-color: #0f766e;
+          background: #fafcfc;
+        }
+        .empty-state-icon {
+          font-size: 2.25rem;
+          line-height: 1;
+          margin-bottom: 0.75rem;
+          filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.04));
+        }
+        .empty-state-title {
+          font-size: 1.15rem;
+          font-weight: 750;
+          color: #0f172a;
+          margin-bottom: 0.35rem;
+          letter-spacing: -0.015em;
+        }
+        .empty-state-desc {
+          font-size: 0.88rem;
+          color: #64748b;
+          max-width: 480px;
+          line-height: 1.5;
+          margin: 0;
+        }
+
+        /* Channel Detail Metadata Card */
+        .channel-detail-panel {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 1.1rem 1.35rem;
+          margin: 0.75rem 0 1rem;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+        .channel-detail-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 0.85rem;
+          margin-top: 0.5rem;
+        }
+        .channel-detail-item {
+          background: #f8fafc;
+          border: 1px solid #eef2f6;
+          border-radius: 10px;
+          padding: 0.75rem 0.95rem;
+        }
+        .channel-detail-label {
+          font-size: 0.72rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: #64748b;
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+          margin-bottom: 0.25rem;
+        }
+        .channel-detail-val {
+          font-size: 0.88rem;
+          font-weight: 550;
+          color: #1e293b;
+          line-height: 1.4;
+        }
+
+        /* Help Center Guide Cards & Flow */
+        .help-guide-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 1.15rem 1.35rem;
+          margin-bottom: 0.85rem;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+          transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .help-guide-card:hover {
+          transform: translateY(-2px);
+          border-color: #cbd5e1;
+        }
+        .help-flow-num {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 1.75rem;
+          height: 1.75rem;
+          border-radius: 9999px;
+          background: #0f766e;
+          color: #ffffff;
+          font-weight: 750;
+          font-size: 0.82rem;
+          margin-right: 0.5rem;
+        }
+
+        /* Modern Expanders */
+        details {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          padding: 0.45rem 0.85rem;
+          margin-bottom: 0.75rem;
+          transition: all 0.2s ease;
+        }
+        details:hover {
+          border-color: #cbd5e1;
+        }
+        summary {
+          font-weight: 600 !important;
+          color: #1e293b !important;
+          cursor: pointer !important;
+        }
+
+        /* File Uploader */
+        [data-testid="stFileUploader"] section {
+          border: 2px dashed #cbd5e1 !important;
+          border-radius: 14px !important;
+          background: #f8fafc !important;
+          transition: all 0.2s ease !important;
+          padding: 1.25rem !important;
+        }
+        [data-testid="stFileUploader"] section:hover {
+          border-color: #0f766e !important;
+          background: #f0fdfa !important;
+        }
+
+        /* Inputs & Textareas */
+        input, textarea, [data-baseweb="select"] {
+          border-radius: 10px !important;
+        }
+
+        /* Dataframe Modern Styling */
+        [data-testid="stDataFrame"] {
+          border-radius: 14px !important;
+          overflow: hidden !important;
+          border: 1px solid #e2e8f0 !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+        }
+
+        /* Native Modal Dialog Center Styling */
+        div[data-testid="stDialog"] div[role="dialog"],
+        div[data-baseweb="modal"] div[role="dialog"] {
+          border-radius: 18px !important;
+          border: 1px solid #e2e8f0 !important;
+          box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(226, 232, 240, 0.6) !important;
+          background: #ffffff !important;
+          max-height: 85vh !important;
+          overflow-y: auto !important;
+          padding: 1.5rem !important;
+        }
+        div[data-testid="stDialog"] div[role="dialog"]::-webkit-scrollbar,
+        div[data-baseweb="modal"] div[role="dialog"]::-webkit-scrollbar {
+          width: 6px;
+        }
+        div[data-testid="stDialog"] div[role="dialog"]::-webkit-scrollbar-track,
+        div[data-baseweb="modal"] div[role="dialog"]::-webkit-scrollbar-track {
+          background: #f8fafc;
+          border-radius: 4px;
+        }
+        div[data-testid="stDialog"] div[role="dialog"]::-webkit-scrollbar-thumb,
+        div[data-baseweb="modal"] div[role="dialog"]::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+        div[data-testid="stDialog"] div[role="dialog"]::-webkit-scrollbar-thumb:hover,
+        div[data-baseweb="modal"] div[role="dialog"]::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
         }
         </style>
         """,
@@ -486,14 +873,17 @@ def _post_preview_heading(platform: str) -> str:
 def _platform_label(platform: str, account_id: str = "") -> str:
     """Compact platform identity suitable for native Streamlit controls."""
     marks = {
-        "facebook": "🔵 f",
-        "linkedin": "🟦 in",
-        "threads": "⚫ @",
-        "x": "⚫ 𝕏",
+        "facebook": "📘",
+        "linkedin": "💼",
+        "threads": "🧵",
+        "x": "𝕏",
     }
-    name = platform.strip() or "Channel"
-    mark = marks.get(name.casefold(), "◼")
-    return f"{mark}  {name}" + (f" · {account_id}" if account_id else "")
+    raw = platform.strip()
+    name = raw.title() if raw.casefold() != "x" else "X"
+    if not name:
+        name = "Channel"
+    mark = marks.get(raw.casefold(), "●")
+    return f"{mark} {name}" + (f" · {account_id}" if account_id else "")
 
 
 def _platform_theme(platform: str) -> tuple[str, str]:
@@ -524,387 +914,430 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
         if policy.publishing.adapter == "linkedin"
     ]
     st.caption(
-        "Session tokens are temporary. Persistent tokens are encrypted and never stored in Markdown or SQLite."
+        "🔒 Session tokens remain in memory. Persistent tokens are AES-encrypted on disk and never stored in Markdown or SQLite."
     )
-    st.markdown("**Facebook Pages**")
-    if not facebook:
-        st.caption("No Facebook Page account configured.")
-    for account_id, policy in facebook:
-        credential_ref = policy.publishing.credential_ref
-        configured = bool(credential_ref and _runtime_env().get(credential_ref, "").strip())
-        icon = "✅" if configured else "⚠️"
-        st.caption(
-            f"{icon} `{account_id}` · Page `{policy.publishing.target_id}` · "
-            f"`{credential_ref or 'no credential_ref'}`"
-        )
 
-    st.markdown("**Threads**")
-    if not threads:
-        st.caption("No Threads account configured.")
-        return
-    selected_account = st.selectbox(
-        "Threads account",
-        options=[account_id for account_id, _ in threads],
-        key="threads_connection_account",
+    tab_fb, tab_threads, tab_li = st.tabs(
+        [
+            f"Facebook ({len(facebook)})",
+            f"Threads ({len(threads)})",
+            f"LinkedIn ({len(linkedin)})",
+        ]
     )
-    policy = next(policy for account_id, policy in threads if account_id == selected_account)
-    credential_ref = str(policy.publishing.credential_ref)
-    runtime = _runtime_env(
-        {
-            str(item_policy.publishing.credential_ref): _configured_secret(
-                str(item_policy.publishing.credential_ref)
+
+    with tab_fb:
+        if not facebook:
+            st.caption("No Facebook Page account configured.")
+        for account_id, policy in facebook:
+            credential_ref = policy.publishing.credential_ref
+            configured = bool(credential_ref and _runtime_env().get(credential_ref, "").strip())
+            badge_color = "#047857" if configured else "#b45309"
+            badge_bg = "#ecfdf5" if configured else "#fffbeb"
+            badge_border = "#a7f3d0" if configured else "#fde68a"
+            badge_text = "Configured" if configured else "Missing Env Key"
+            icon = "✅" if configured else "⚠️"
+            st.markdown(
+                f"""
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                    <strong style="color: #0f172a; font-size: 0.95rem;">📘 {account_id}</strong>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: {badge_color}; background: {badge_bg}; border: 1px solid {badge_border}; padding: 0.2rem 0.55rem; border-radius: 9999px;">
+                      {icon} {badge_text}
+                    </span>
+                  </div>
+                  <div style="font-size: 0.8rem; color: #64748b; line-height: 1.5;">
+                    <div>Page ID: <code style="background: #f1f5f9; color: #0f172a; padding: 0.12rem 0.4rem; border-radius: 4px; font-size: 0.78rem;">{policy.publishing.target_id}</code></div>
+                    <div>Credential Ref: <code style="background: #f1f5f9; color: #0f172a; padding: 0.12rem 0.4rem; border-radius: 4px; font-size: 0.78rem;">{credential_ref or 'no credential_ref'}</code></div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
-            for _, item_policy in threads
-            if item_policy.publishing.credential_ref
-        }
-    )
-    status = None
-    try:
-        token_store = EncryptedTokenStore.from_env(runtime, base_dir=ROOT)
-        manager = ThreadsTokenManager(env=runtime, store=token_store)
-        status = manager.status(credential_ref)
-        if status.configured:
-            st.success(
-                f"Threads token configured from `{status.source}`"
-                + (
-                    f" · expires `{status.expires_at:%Y-%m-%d}`"
-                    if status.expires_at
-                    else " · expiry unknown"
-                )
-            )
+
+    with tab_threads:
+        if not threads:
+            st.caption("No Threads account configured.")
         else:
-            st.warning("Threads is not connected.")
-        if not status.persistent_rotation:
-            st.caption(
-                "Configure `CONTENT_AGENT_TOKEN_ENCRYPTION_KEY` to persist refreshed tokens."
+            selected_account = st.selectbox(
+                "Threads account",
+                options=[account_id for account_id, _ in threads],
+                key="threads_connection_account",
             )
-    except MetaAuthError as exc:
-        token_store = None
-        manager = None
-        st.error(f"Threads token store: {exc}")
-
-    manual_token = st.text_input(
-        f"{credential_ref} (session only)",
-        type="password",
-        key=f"manual_token_input_{credential_ref}",
-        placeholder=(
-            "Using secure system configuration"
-            if _configured_secret(credential_ref)
-            else "Paste a Threads long-lived token"
-        ),
-    )
-    token_days = st.number_input(
-        "Token validity (days)",
-        min_value=1,
-        max_value=60,
-        value=60,
-        key=f"threads_token_days_{credential_ref}",
-        help="Use the exact expires_in value returned by Meta when available.",
-    )
-    if st.button(
-        "Activate Threads token",
-        width="stretch",
-        disabled=not bool(manual_token.strip()),
-        key=f"save_threads_token_{credential_ref}",
-    ):
-        try:
-            refreshed_runtime = _runtime_env()
-            active_store = EncryptedTokenStore.from_env(refreshed_runtime, base_dir=ROOT)
-            active_manager = ThreadsTokenManager(env=refreshed_runtime, store=active_store)
-            record = active_manager.save_long_lived_token(
-                credential_ref,
-                access_token=manual_token,
-                expires_in=int(token_days) * 24 * 60 * 60,
-                user_id=str(policy.publishing.target_id),
-            )
-            st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
-            st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
-            _set_notice(
-                "success",
-                (
-                    "Threads token encrypted and stored."
-                    if active_store
-                    else "Threads token activated for this browser session."
-                ),
-            )
-            st.rerun()
-        except MetaAuthError as exc:
-            st.error(str(exc))
-
-    if manager and status and status.configured and status.expires_at:
-        if st.button(
-            "Refresh Threads token ngay",
-            width="stretch",
-            key=f"refresh_threads_token_{credential_ref}",
-        ):
-            try:
-                record = manager.refresh(credential_ref)
-                st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
-                st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
-                _set_notice(
-                    "success",
-                    f"Threads token refreshed · expires `{record.expires_at:%Y-%m-%d}`.",
-                )
-                st.rerun()
-            except MetaAuthError as exc:
-                st.error(str(exc))
-
-    with st.expander(
-        "Threads OAuth setup",
-        expanded=not bool(status and status.configured),
-    ):
-        st.caption(
-            "Configure a Meta App with the Threads use case and an exact redirect URI. "
-            "The App Secret remains server-side."
-        )
-        app_id = st.text_input(
-            "Threads App ID",
-            value=_configured_secret("THREADS_APP_ID"),
-            key="threads_oauth_app_id",
-        )
-        app_secret_override = st.text_input(
-            "Threads App Secret",
-            type="password",
-            key="runtime_secret_THREADS_APP_SECRET",
-            placeholder=(
-                "Đang dùng system secret"
-                if _configured_secret("THREADS_APP_SECRET")
-                else "Dán App Secret"
-            ),
-        )
-        redirect_uri = st.text_input(
-            "OAuth Redirect URI",
-            value=_configured_secret("THREADS_REDIRECT_URI") or "http://localhost:8501",
-            key="threads_oauth_redirect_uri",
-        )
-        state_key = f"threads_oauth_state_{credential_ref}"
-        if state_key not in st.session_state:
-            st.session_state[state_key] = token_urlsafe(24)
-        try:
-            authorization_url = build_threads_authorization_url(
-                app_id=app_id,
-                redirect_uri=redirect_uri,
-                state=st.session_state[state_key],
-                include_keyword_search=bool(policy.publishing.trend_search),
-            )
-        except MetaAuthError:
-            authorization_url = "https://developers.facebook.com/apps/"
-        st.link_button(
-            "1 · Authorize Threads",
-            authorization_url,
-            width="stretch",
-            disabled=not bool(app_id.strip() and redirect_uri.strip()),
-        )
-        callback_code = str(st.query_params.get("code", "") or "")
-        callback_state = str(st.query_params.get("state", "") or "")
-        authorization_code = st.text_input(
-            "2 · Authorization code",
-            value=callback_code,
-            key="threads_oauth_code",
-            help="The app reads the code after redirect; manual paste is also supported.",
-        )
-        if st.button(
-            "3 · Connect Threads",
-            type="primary",
-            width="stretch",
-            disabled=not bool(authorization_code.strip()),
-            key=f"exchange_threads_code_{credential_ref}",
-        ):
-            try:
-                if callback_state and callback_state != st.session_state[state_key]:
-                    raise MetaAuthError(
-                        "threads_oauth_state",
-                        "OAuth state does not match this browser session. Start the login flow again.",
+            policy = next(policy for account_id, policy in threads if account_id == selected_account)
+            credential_ref = str(policy.publishing.credential_ref)
+            runtime = _runtime_env(
+                {
+                    str(item_policy.publishing.credential_ref): _configured_secret(
+                        str(item_policy.publishing.credential_ref)
                     )
-                app_secret = app_secret_override or _configured_secret("THREADS_APP_SECRET")
-                long_token, user_id, expires_in = ThreadsOAuthClient().exchange_code(
-                    code=authorization_code,
-                    app_id=app_id,
-                    app_secret=app_secret,
-                    redirect_uri=redirect_uri,
-                )
-                oauth_runtime = _runtime_env()
-                active_store = EncryptedTokenStore.from_env(oauth_runtime, base_dir=ROOT)
-                record = ThreadsTokenManager(
-                    env=oauth_runtime,
-                    store=active_store,
-                ).save_long_lived_token(
-                    credential_ref,
-                    access_token=long_token,
-                    expires_in=expires_in,
-                    user_id=user_id,
-                )
-                st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
-                st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
-                st.session_state[state_key] = token_urlsafe(24)
-                st.query_params.clear()
-                _set_notice(
-                    "success",
-                    f"Threads connected · User ID `{user_id}` · expires `{record.expires_at:%Y-%m-%d}`.",
-                )
-                st.rerun()
-            except MetaAuthError as exc:
-                st.error(f"Threads OAuth failed ({exc.code}): {exc}")
-
-    st.markdown("**LinkedIn personal profiles**")
-    if not linkedin:
-        st.caption("No LinkedIn account configured.")
-        return
-    linkedin_account = st.selectbox(
-        "LinkedIn account",
-        options=[account_id for account_id, _ in linkedin],
-        key="linkedin_connection_account",
-    )
-    linkedin_policy = next(
-        policy for account_id, policy in linkedin if account_id == linkedin_account
-    )
-    linkedin_ref = str(linkedin_policy.publishing.credential_ref)
-    linkedin_runtime = _runtime_env()
-    try:
-        linkedin_manager = LinkedInTokenManager.from_env(linkedin_runtime, base_dir=ROOT)
-        linkedin_manager.resolve(linkedin_ref)
-        st.success(f"LinkedIn token configured for `{linkedin_account}`.")
-    except LinkedInAuthError as exc:
-        linkedin_manager = LinkedInTokenManager.from_env(linkedin_runtime, base_dir=ROOT)
-        if exc.code == "linkedin_token_expired":
-            st.error(str(exc))
-        else:
-            st.warning("LinkedIn is not connected.")
-
-    manual_linkedin_token = st.text_input(
-        f"{linkedin_ref} (session only)",
-        type="password",
-        key=f"manual_token_input_{linkedin_ref}",
-        placeholder="Paste a LinkedIn access token",
-    )
-    person_urn = st.text_input(
-        "LinkedIn Person URN",
-        value=(
-            ""
-            if "REPLACE_WITH" in str(linkedin_policy.publishing.target_id)
-            else str(linkedin_policy.publishing.target_id)
-        ),
-        placeholder="urn:li:person:...",
-        key=f"linkedin_person_urn_{linkedin_ref}",
-    )
-    if st.button(
-        "Activate LinkedIn token",
-        disabled=not bool(manual_linkedin_token.strip() and person_urn.strip()),
-        key=f"save_linkedin_token_{linkedin_ref}",
-        width="stretch",
-    ):
-        try:
-            record = linkedin_manager.save(
-                linkedin_ref,
-                access_token=manual_linkedin_token,
-                person_urn=person_urn,
-                expires_in=60 * 24 * 60 * 60,
+                    for _, item_policy in threads
+                    if item_policy.publishing.credential_ref
+                }
             )
-            st.session_state[f"runtime_secret_{linkedin_ref}"] = record.access_token
-            st.session_state[f"runtime_expiry_{linkedin_ref}"] = record.expires_at.isoformat()
-            _set_notice("success", "LinkedIn token activated securely.")
-            st.rerun()
-        except LinkedInAuthError as exc:
-            st.error(str(exc))
-
-    with st.expander("LinkedIn OAuth setup", expanded=True):
-        st.caption(
-            "Requires Share on LinkedIn and Sign in with LinkedIn using OpenID Connect. "
-            "Scopes: `openid profile w_member_social`."
-        )
-        linkedin_client_id = st.text_input(
-            "LinkedIn Client ID",
-            value=_configured_secret("LINKEDIN_CLIENT_ID"),
-            key="linkedin_oauth_client_id",
-        )
-        linkedin_client_secret = st.text_input(
-            "LinkedIn Client Secret",
-            type="password",
-            key="runtime_secret_LINKEDIN_CLIENT_SECRET",
-            placeholder=(
-                "Đang dùng system secret"
-                if _configured_secret("LINKEDIN_CLIENT_SECRET")
-                else "Dán Client Secret"
-            ),
-        )
-        linkedin_redirect_uri = st.text_input(
-            "LinkedIn OAuth Redirect URI",
-            value=_configured_secret("LINKEDIN_REDIRECT_URI") or "http://localhost:8501",
-            key="linkedin_oauth_redirect_uri",
-        )
-        linkedin_state_key = f"linkedin_oauth_state_{linkedin_ref}"
-        if linkedin_state_key not in st.session_state:
-            st.session_state[linkedin_state_key] = token_urlsafe(24)
-        try:
-            linkedin_authorization_url = build_linkedin_authorization_url(
-                client_id=linkedin_client_id,
-                redirect_uri=linkedin_redirect_uri,
-                state=st.session_state[linkedin_state_key],
-            )
-        except LinkedInAuthError:
-            linkedin_authorization_url = "https://www.linkedin.com/developers/apps"
-        st.link_button(
-            "1 · Authorize LinkedIn",
-            linkedin_authorization_url,
-            disabled=not bool(linkedin_client_id.strip() and linkedin_redirect_uri.strip()),
-            width="stretch",
-        )
-        linkedin_callback_code = str(st.query_params.get("code", "") or "")
-        linkedin_callback_state = str(st.query_params.get("state", "") or "")
-        linkedin_code = st.text_input(
-            "2 · LinkedIn authorization code",
-            value=linkedin_callback_code,
-            key="linkedin_oauth_code",
-        )
-        if st.button(
-            "3 · Connect LinkedIn",
-            type="primary",
-            disabled=not bool(linkedin_code.strip()),
-            key=f"exchange_linkedin_code_{linkedin_ref}",
-            width="stretch",
-        ):
+            status = None
             try:
-                # LinkedIn can return the callback in a fresh Streamlit browser
-                # session (especially through a development tunnel).  In that
-                # case the operator pastes the one-time code back into the
-                # initiating session and no callback state is present here.
-                # Validate state whenever it is supplied; do not reject the
-                # explicit manual-code path solely because it has no query
-                # parameters.
-                if (
-                    linkedin_callback_state
-                    and linkedin_callback_state != st.session_state[linkedin_state_key]
+                token_store = EncryptedTokenStore.from_env(runtime, base_dir=ROOT)
+                manager = ThreadsTokenManager(env=runtime, store=token_store)
+                status = manager.status(credential_ref)
+                if status.configured:
+                    st.success(
+                        f"Threads token configured from `{status.source}`"
+                        + (
+                            f" · expires `{status.expires_at:%Y-%m-%d}`"
+                            if status.expires_at
+                            else " · expiry unknown"
+                        )
+                    )
+                else:
+                    st.warning("Threads is not connected.")
+                if not status.persistent_rotation:
+                    st.caption(
+                        "Configure `CONTENT_AGENT_TOKEN_ENCRYPTION_KEY` to persist refreshed tokens."
+                    )
+            except MetaAuthError as exc:
+                token_store = None
+                manager = None
+                st.error(f"Threads token store: {exc}")
+
+            col_t1, col_t2 = st.columns([3, 2])
+            with col_t1:
+                manual_token = st.text_input(
+                    f"{credential_ref} (session only)",
+                    type="password",
+                    key=f"manual_token_input_{credential_ref}",
+                    placeholder=(
+                        "Using secure system configuration"
+                        if _configured_secret(credential_ref)
+                        else "Paste a Threads long-lived token"
+                    ),
+                )
+            with col_t2:
+                token_days = st.number_input(
+                    "Token validity (days)",
+                    min_value=1,
+                    max_value=60,
+                    value=60,
+                    key=f"threads_token_days_{credential_ref}",
+                    help="Use the exact expires_in value returned by Meta when available.",
+                )
+            if st.button(
+                "Activate Threads token",
+                width="stretch",
+                disabled=not bool(manual_token.strip()),
+                key=f"save_threads_token_{credential_ref}",
+            ):
+                try:
+                    refreshed_runtime = _runtime_env()
+                    active_store = EncryptedTokenStore.from_env(refreshed_runtime, base_dir=ROOT)
+                    active_manager = ThreadsTokenManager(env=refreshed_runtime, store=active_store)
+                    record = active_manager.save_long_lived_token(
+                        credential_ref,
+                        access_token=manual_token,
+                        expires_in=int(token_days) * 24 * 60 * 60,
+                        user_id=str(policy.publishing.target_id),
+                    )
+                    st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
+                    st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
+                    _set_notice(
+                        "success",
+                        (
+                            "Threads token encrypted and stored."
+                            if active_store
+                            else "Threads token activated for this browser session."
+                        ),
+                    )
+                    st.rerun()
+                except MetaAuthError as exc:
+                    st.error(str(exc))
+
+            if manager and status and status.configured and status.expires_at:
+                if st.button(
+                    "Refresh Threads token ngay",
+                    width="stretch",
+                    key=f"refresh_threads_token_{credential_ref}",
                 ):
-                    raise LinkedInAuthError(
-                        "linkedin_oauth_state",
-                        "OAuth state does not match this browser session. Start again.",
+                    try:
+                        record = manager.refresh(credential_ref)
+                        st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
+                        st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
+                        _set_notice(
+                            "success",
+                            f"Threads token refreshed · expires `{record.expires_at:%Y-%m-%d}`.",
+                        )
+                        st.rerun()
+                    except MetaAuthError as exc:
+                        st.error(str(exc))
+
+            with st.expander(
+                "Threads OAuth setup",
+                expanded=not bool(status and status.configured),
+            ):
+                st.caption(
+                    "Configure a Meta App with the Threads use case and an exact redirect URI. "
+                    "The App Secret remains server-side."
+                )
+                col_th1, col_th2 = st.columns(2)
+                with col_th1:
+                    app_id = st.text_input(
+                        "Threads App ID",
+                        value=_configured_secret("THREADS_APP_ID"),
+                        key="threads_oauth_app_id",
                     )
-                active_secret = linkedin_client_secret or _configured_secret("LINKEDIN_CLIENT_SECRET")
-                token, oauth_person_urn, expires_in = LinkedInOAuthClient().exchange_code(
-                    code=linkedin_code,
-                    client_id=linkedin_client_id,
-                    client_secret=active_secret,
-                    redirect_uri=linkedin_redirect_uri,
+                with col_th2:
+                    app_secret_override = st.text_input(
+                        "Threads App Secret",
+                        type="password",
+                        key="runtime_secret_THREADS_APP_SECRET",
+                        placeholder=(
+                            "Đang dùng system secret"
+                            if _configured_secret("THREADS_APP_SECRET")
+                            else "Dán App Secret"
+                        ),
+                    )
+                redirect_uri = st.text_input(
+                    "OAuth Redirect URI",
+                    value=_configured_secret("THREADS_REDIRECT_URI") or "http://localhost:8501",
+                    key="threads_oauth_redirect_uri",
                 )
-                active_manager = LinkedInTokenManager.from_env(_runtime_env(), base_dir=ROOT)
-                record = active_manager.save(
-                    linkedin_ref,
-                    access_token=token,
-                    person_urn=oauth_person_urn,
-                    expires_in=expires_in,
+                state_key = f"threads_oauth_state_{credential_ref}"
+                if state_key not in st.session_state:
+                    st.session_state[state_key] = token_urlsafe(24)
+                try:
+                    authorization_url = build_threads_authorization_url(
+                        app_id=app_id,
+                        redirect_uri=redirect_uri,
+                        state=st.session_state[state_key],
+                        include_keyword_search=bool(policy.publishing.trend_search),
+                    )
+                except MetaAuthError:
+                    authorization_url = "https://developers.facebook.com/apps/"
+                st.link_button(
+                    "1 · Authorize Threads",
+                    authorization_url,
+                    width="stretch",
+                    disabled=not bool(app_id.strip() and redirect_uri.strip()),
                 )
-                st.session_state[f"runtime_secret_{linkedin_ref}"] = record.access_token
-                st.session_state[f"runtime_expiry_{linkedin_ref}"] = record.expires_at.isoformat()
-                st.session_state[linkedin_state_key] = token_urlsafe(24)
-                st.query_params.clear()
-                _set_notice(
-                    "success",
-                    f"LinkedIn connected · Person URN `{oauth_person_urn}` · expires `{record.expires_at:%Y-%m-%d}`. "
-                    "Update the account policy target_id to this Person URN before live publishing.",
+                callback_code = str(st.query_params.get("code", "") or "")
+                callback_state = str(st.query_params.get("state", "") or "")
+                authorization_code = st.text_input(
+                    "2 · Authorization code",
+                    value=callback_code,
+                    key="threads_oauth_code",
+                    help="The app reads the code after redirect; manual paste is also supported.",
                 )
-                st.rerun()
+                if st.button(
+                    "3 · Connect Threads",
+                    type="primary",
+                    width="stretch",
+                    disabled=not bool(authorization_code.strip()),
+                    key=f"exchange_threads_code_{credential_ref}",
+                ):
+                    try:
+                        if callback_state and callback_state != st.session_state[state_key]:
+                            raise MetaAuthError(
+                                "threads_oauth_state",
+                                "OAuth state does not match this browser session. Start the login flow again.",
+                            )
+                        app_secret = app_secret_override or _configured_secret("THREADS_APP_SECRET")
+                        long_token, user_id, expires_in = ThreadsOAuthClient().exchange_code(
+                            code=authorization_code,
+                            app_id=app_id,
+                            app_secret=app_secret,
+                            redirect_uri=redirect_uri,
+                        )
+                        oauth_runtime = _runtime_env()
+                        active_store = EncryptedTokenStore.from_env(oauth_runtime, base_dir=ROOT)
+                        record = ThreadsTokenManager(
+                            env=oauth_runtime,
+                            store=active_store,
+                        ).save_long_lived_token(
+                            credential_ref,
+                            access_token=long_token,
+                            expires_in=expires_in,
+                            user_id=user_id,
+                        )
+                        st.session_state[f"runtime_secret_{credential_ref}"] = record.access_token
+                        st.session_state[f"runtime_expiry_{credential_ref}"] = record.expires_at.isoformat()
+                        st.session_state[state_key] = token_urlsafe(24)
+                        st.query_params.clear()
+                        _set_notice(
+                            "success",
+                            f"Threads connected · User ID `{user_id}` · expires `{record.expires_at:%Y-%m-%d}`.",
+                        )
+                        st.rerun()
+                    except MetaAuthError as exc:
+                        st.error(f"Threads OAuth failed ({exc.code}): {exc}")
+
+    with tab_li:
+        if not linkedin:
+            st.caption("No LinkedIn account configured.")
+        else:
+            linkedin_account = st.selectbox(
+                "LinkedIn account",
+                options=[account_id for account_id, _ in linkedin],
+                key="linkedin_connection_account",
+            )
+            linkedin_policy = next(
+                policy for account_id, policy in linkedin if account_id == linkedin_account
+            )
+            linkedin_ref = str(linkedin_policy.publishing.credential_ref)
+            linkedin_runtime = _runtime_env()
+            try:
+                linkedin_manager = LinkedInTokenManager.from_env(linkedin_runtime, base_dir=ROOT)
+                linkedin_manager.resolve(linkedin_ref)
+                st.success(f"LinkedIn token configured for `{linkedin_account}`.")
             except LinkedInAuthError as exc:
-                st.error(f"LinkedIn OAuth failed ({exc.code}): {exc}")
+                linkedin_manager = LinkedInTokenManager.from_env(linkedin_runtime, base_dir=ROOT)
+                if exc.code == "linkedin_token_expired":
+                    st.error(str(exc))
+                else:
+                    st.warning("LinkedIn is not connected.")
+
+            col_li1, col_li2 = st.columns(2)
+            with col_li1:
+                manual_linkedin_token = st.text_input(
+                    f"{linkedin_ref} (session only)",
+                    type="password",
+                    key=f"manual_token_input_{linkedin_ref}",
+                    placeholder="Paste a LinkedIn access token",
+                )
+            with col_li2:
+                person_urn = st.text_input(
+                    "LinkedIn Person URN",
+                    value=(
+                        ""
+                        if "REPLACE_WITH" in str(linkedin_policy.publishing.target_id)
+                        else str(linkedin_policy.publishing.target_id)
+                    ),
+                    placeholder="urn:li:person:...",
+                    key=f"linkedin_person_urn_{linkedin_ref}",
+                )
+            if st.button(
+                "Activate LinkedIn token",
+                disabled=not bool(manual_linkedin_token.strip() and person_urn.strip()),
+                key=f"save_linkedin_token_{linkedin_ref}",
+                width="stretch",
+            ):
+                try:
+                    record = linkedin_manager.save(
+                        linkedin_ref,
+                        access_token=manual_linkedin_token,
+                        person_urn=person_urn,
+                        expires_in=60 * 24 * 60 * 60,
+                    )
+                    st.session_state[f"runtime_secret_{linkedin_ref}"] = record.access_token
+                    st.session_state[f"runtime_expiry_{linkedin_ref}"] = record.expires_at.isoformat()
+                    _set_notice("success", "LinkedIn token activated securely.")
+                    st.rerun()
+                except LinkedInAuthError as exc:
+                    st.error(str(exc))
+
+            with st.expander("LinkedIn OAuth setup", expanded=False):
+                st.caption(
+                    "Requires Share on LinkedIn and Sign in with LinkedIn using OpenID Connect. "
+                    "Scopes: `openid profile w_member_social`."
+                )
+                col_lo1, col_lo2 = st.columns(2)
+                with col_lo1:
+                    linkedin_client_id = st.text_input(
+                        "LinkedIn Client ID",
+                        value=_configured_secret("LINKEDIN_CLIENT_ID"),
+                        key="linkedin_oauth_client_id",
+                    )
+                with col_lo2:
+                    linkedin_client_secret = st.text_input(
+                        "LinkedIn Client Secret",
+                        type="password",
+                        key="runtime_secret_LINKEDIN_CLIENT_SECRET",
+                        placeholder=(
+                            "Đang dùng system secret"
+                            if _configured_secret("LINKEDIN_CLIENT_SECRET")
+                            else "Dán Client Secret"
+                        ),
+                    )
+                linkedin_redirect_uri = st.text_input(
+                    "LinkedIn OAuth Redirect URI",
+                    value=_configured_secret("LINKEDIN_REDIRECT_URI") or "http://localhost:8501",
+                    key="linkedin_oauth_redirect_uri",
+                )
+                linkedin_state_key = f"linkedin_oauth_state_{linkedin_ref}"
+                if linkedin_state_key not in st.session_state:
+                    st.session_state[linkedin_state_key] = token_urlsafe(24)
+                try:
+                    linkedin_authorization_url = build_linkedin_authorization_url(
+                        client_id=linkedin_client_id,
+                        redirect_uri=linkedin_redirect_uri,
+                        state=st.session_state[linkedin_state_key],
+                    )
+                except LinkedInAuthError:
+                    linkedin_authorization_url = "https://www.linkedin.com/developers/apps"
+                st.link_button(
+                    "1 · Authorize LinkedIn",
+                    linkedin_authorization_url,
+                    disabled=not bool(linkedin_client_id.strip() and linkedin_redirect_uri.strip()),
+                    width="stretch",
+                )
+                linkedin_callback_code = str(st.query_params.get("code", "") or "")
+                linkedin_callback_state = str(st.query_params.get("state", "") or "")
+                linkedin_code = st.text_input(
+                    "2 · LinkedIn authorization code",
+                    value=linkedin_callback_code,
+                    key="linkedin_oauth_code",
+                )
+                if st.button(
+                    "3 · Connect LinkedIn",
+                    type="primary",
+                    disabled=not bool(linkedin_code.strip()),
+                    key=f"exchange_linkedin_code_{linkedin_ref}",
+                    width="stretch",
+                ):
+                    try:
+                        # LinkedIn can return the callback in a fresh Streamlit browser
+                        # session (especially through a development tunnel).  In that
+                        # case the operator pastes the one-time code back into the
+                        # initiating session and no callback state is present here.
+                        # Validate state whenever it is supplied; do not reject the
+                        # explicit manual-code path solely because it has no query
+                        # parameters.
+                        if (
+                            linkedin_callback_state
+                            and linkedin_callback_state != st.session_state[linkedin_state_key]
+                        ):
+                            raise LinkedInAuthError(
+                                "linkedin_oauth_state",
+                                "OAuth state does not match this browser session. Start again.",
+                            )
+                        active_secret = linkedin_client_secret or _configured_secret("LINKEDIN_CLIENT_SECRET")
+                        token, oauth_person_urn, expires_in = LinkedInOAuthClient().exchange_code(
+                            code=linkedin_code,
+                            client_id=linkedin_client_id,
+                            client_secret=active_secret,
+                            redirect_uri=linkedin_redirect_uri,
+                        )
+                        active_manager = LinkedInTokenManager.from_env(_runtime_env(), base_dir=ROOT)
+                        record = active_manager.save(
+                            linkedin_ref,
+                            access_token=token,
+                            person_urn=oauth_person_urn,
+                            expires_in=expires_in,
+                        )
+                        st.session_state[f"runtime_secret_{linkedin_ref}"] = record.access_token
+                        st.session_state[f"runtime_expiry_{linkedin_ref}"] = record.expires_at.isoformat()
+                        st.session_state[linkedin_state_key] = token_urlsafe(24)
+                        st.query_params.clear()
+                        _set_notice(
+                            "success",
+                            f"LinkedIn connected · Person URN `{oauth_person_urn}` · expires `{record.expires_at:%Y-%m-%d}`. "
+                            "Update the account policy target_id to this Person URN before live publishing.",
+                        )
+                        st.rerun()
+                    except LinkedInAuthError as exc:
+                        st.error(f"LinkedIn OAuth failed ({exc.code}): {exc}")
+
+
+@st.dialog("🌐 Channel Accounts & Authentication", width="large")
+def _show_channel_accounts_dialog(catalog: dict[str, tuple[Path, object]]) -> None:
+    _render_social_connections(catalog)
 
 
 def _invalidate_snapshot_download() -> None:
@@ -1121,68 +1554,6 @@ load_dotenv(ROOT / ".env", override=False)
 _inject_styles()
 database_path = _database_path()
 
-with st.sidebar:
-    st.logo(str(ROOT / "assets" / "content-ops-mark.png"), size="large")
-    st.title("Content Operations")
-    st.caption("Create, review, and publish content across every connected channel.")
-
-    with st.expander(
-        "AI connections",
-        expanded=bool(_missing_provider_credentials()),
-    ):
-        st.caption(
-            "Leave fields blank to use secure system configuration. Session overrides are never stored in Markdown or SQLite."
-        )
-        for credential, label in PROVIDER_CREDENTIALS.items():
-            manual_value = st.text_input(
-                label,
-                type="password",
-                key=f"runtime_secret_{credential}",
-                placeholder=(
-                    "Using system configuration"
-                    if _configured_secret(credential)
-                    else "Paste a session API key"
-                ),
-                help=f"Leave blank to use `{credential}` from system configuration.",
-            )
-            if manual_value.strip():
-                status_text = "Session key active"
-            elif _configured_secret(credential):
-                status_text = "System key active"
-            else:
-                status_text = "Not configured"
-            st.markdown(
-                f'<span class="status-chip">{status_text}</span>',
-                unsafe_allow_html=True,
-            )
-
-        if st.button(
-            "Test AI connections",
-            type="primary",
-            width="stretch",
-            help="Validate credentials, endpoints, and models without generating content.",
-        ):
-            with st.spinner("Checking provider endpoints…"):
-                results = probe_all_connections(env=_runtime_env())
-            st.session_state["connection_probe_results"] = [
-                result.model_dump(mode="json") for result in results
-            ]
-            if all(result.ready for result in results):
-                _set_notice("success", "All AI connections are ready.")
-            else:
-                _set_notice(
-                    "error",
-                    "At least one AI connection is unavailable. Open AI connections for details.",
-                )
-            st.rerun()
-        st.button(
-            "Clear session keys",
-            width="stretch",
-            help="Return to secure system configuration.",
-            on_click=_clear_manual_credentials,
-        )
-        _render_connection_results()
-
 try:
     store = SQLiteRunStore(database_path)
 except Exception as exc:
@@ -1223,14 +1594,109 @@ def _approve_review_and_open_publish(run_id: str, draft_id: str, version: int) -
     except (ValueError, KeyError, RuntimeError) as exc:
         st.session_state["review_approval_error"] = f"Approval failed: {exc}"
 
+
 with st.sidebar:
-    with st.expander(
-        "Channel connections",
-        expanded=False,
-    ):
-        _render_social_connections(catalog)
+    st.logo(str(ROOT / "assets" / "content-ops-mark.png"), size="large")
+    st.title("Content Operations")
+    st.caption("Centralized content studio & operations.")
     st.divider()
-    st.caption(f"{len(queue)} awaiting review · {sum(1 for run in runs if run.get('workflow_state') == 'published')} published")
+
+    # Live Integration Health Overview
+    missing_ai = _missing_provider_credentials()
+    ai_status_icon = "🟢" if not missing_ai else "🟡"
+    ai_status_text = "AI Ready" if not missing_ai else "Key Needed"
+
+    st.markdown(
+        f"""
+        <div style="background:#f8fafc; border:1px solid #eef2f6; border-radius:10px; padding:0.55rem 0.8rem; margin-bottom:0.75rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+            <span style="font-size:0.72rem; font-weight:750; color:#475569; text-transform:uppercase; letter-spacing:0.05em;">System Status</span>
+            <span style="font-size:0.68rem; font-weight:600; color:#0f766e; background:rgba(15,118,110,0.08); border:1px solid rgba(15,118,110,0.18); border-radius:9999px; padding:0.08rem 0.45rem;">LIVE</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; padding:0.2rem 0; border-bottom:1px solid #f1f5f9;">
+            <span style="color:#64748b;">AI Engines</span>
+            <span style="font-weight:650; color:#0f172a;">{ai_status_icon} {ai_status_text}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; padding:0.2rem 0;">
+            <span style="color:#64748b;">Channels</span>
+            <span style="font-weight:650; color:#0f172a;">🌐 {len(catalog)} Active</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    with st.popover("⚙️ AI Connections", use_container_width=True):
+        st.markdown("### AI Connections")
+        st.caption("Leave blank to use system .env configuration.")
+        for credential, label in PROVIDER_CREDENTIALS.items():
+            manual_value = st.text_input(
+                label,
+                type="password",
+                key=f"runtime_secret_{credential}",
+                placeholder=(
+                    "Using system configuration"
+                    if _configured_secret(credential)
+                    else "Paste a session API key"
+                ),
+                help=f"Leave blank to use `{credential}` from system configuration.",
+            )
+            if manual_value.strip():
+                status_text = "Session key active"
+            elif _configured_secret(credential):
+                status_text = "System key active"
+            else:
+                status_text = "Not configured"
+            st.markdown(
+                f'<span class="status-chip">{status_text}</span>',
+                unsafe_allow_html=True,
+            )
+
+        btn_c1, btn_c2 = st.columns(2)
+        with btn_c1:
+            test_clicked = st.button(
+                "Test AI connections",
+                type="secondary",
+                width="stretch",
+                help="Validate credentials, endpoints, and models without generating content.",
+            )
+        with btn_c2:
+            st.button(
+                "Clear session keys",
+                width="stretch",
+                help="Return to secure system configuration.",
+                on_click=_clear_manual_credentials,
+            )
+        if test_clicked:
+            with st.spinner("Checking provider endpoints…"):
+                results = probe_all_connections(env=_runtime_env())
+            st.session_state["connection_probe_results"] = [
+                result.model_dump(mode="json") for result in results
+            ]
+            if all(result.ready for result in results):
+                _set_notice("success", "All AI connections are ready.")
+            else:
+                _set_notice(
+                    "error",
+                    "At least one AI connection is unavailable. Open AI connections for details.",
+                )
+            st.rerun()
+        _render_connection_results()
+
+    btn_accounts = st.button(
+        "🌐 Channel Accounts",
+        type="secondary",
+        width="stretch",
+        key="btn_channel_accounts_modal",
+        help="Open centered modal to manage credentials, tokens, and OAuth authorization for connected channels.",
+    )
+    if btn_accounts or bool(st.query_params.get("code")):
+        _show_channel_accounts_dialog(catalog)
+
+    st.divider()
+    col_q1, col_q2 = st.columns(2)
+    col_q1.metric("In Review", len(queue))
+    col_q2.metric("Published", sum(1 for run in runs if run.get("workflow_state") == "published"))
 
 st.markdown(
     """
@@ -1258,182 +1724,218 @@ create_tab, review_tab, publish_tab, accounts_tab, analytics_tab, help_tab = st.
 )
 
 with create_tab:
-    st.header("Create content")
-    st.caption("Select a channel and import one Markdown content request.")
-    left, right = st.columns([2.5, 1], gap="large")
-    with left:
-        if not catalog:
-            st.error(
-                "No valid channel is configured. Add one in **4 · Channels**."
-            )
-        else:
-            selected_account = st.selectbox(
-                "Channel",
-                options=list(catalog),
-                format_func=lambda account_id: (
-                    f"{_platform_label(catalog[account_id][1].platform, account_id)} · "
-                    f"{catalog[account_id][1].tone}"
-                ),
-                help=(
-                    "Channel policy is stored separately; never place tokens or passwords in content Markdown."
-                ),
-            )
-            content_upload = st.file_uploader(
-                "Upload content Markdown *",
-                type=("md", "markdown"),
-                accept_multiple_files=False,
-                key="content_markdown_upload",
-                help="One UTF-8 file, up to 100 KB. Never upload tokens, API keys, or cookies.",
-            )
-            parsed_document = None
-            if content_upload is not None:
-                try:
-                    parsed_document = parse_content_markdown(
-                        content_upload.getvalue(),
-                        source_name=content_upload.name,
-                    )
-                    st.success(
-                        f"Valid Markdown · `{parsed_document.mode.value}` · "
-                        f"`{parsed_document.task.value}` · pipeline `{parsed_document.pipeline}`"
-                    )
-                    summary_columns = st.columns(3)
-                    summary_columns[0].metric("Mode", parsed_document.mode.value)
-                    summary_columns[1].metric("Task", parsed_document.task.value)
-                    summary_columns[2].metric("Blocks", len(parsed_document.block_types))
-                    st.write(f"**Topic:** {parsed_document.topic}")
-                    preview = (
-                        parsed_document.final_content
-                        if parsed_document.mode == ContentMode.PUBLISH
-                        else parsed_document.source_content or parsed_document.instructions
-                    )
-                    st.text_area(
-                        "Parsed content",
-                        value=preview,
-                        height=220,
-                        disabled=True,
-                        key="parsed_markdown_preview",
-                    )
-                    with st.expander("Markdown structure"):
-                        st.json(dict(metadata_summary(parsed_document)))
-                        if "image" in parsed_document.block_types:
-                            st.warning(
-                                "Image Markdown is preserved, but current text adapters do not upload binary media."
-                            )
-                except ContentMarkdownError as exc:
-                    st.error(f"Invalid Markdown: {exc}")
+    st.markdown(
+        """
+        <div style="margin-bottom: 1.15rem;">
+          <h2 style="margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a; letter-spacing: -0.025em;">Create content</h2>
+          <p style="margin: 0.2rem 0 0; color: #64748b; font-size: 0.88rem;">Select a destination channel and import your Markdown content draft.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-            process_markdown = st.button(
-                "Continue with Markdown",
-                type="primary",
-                width="stretch",
-                disabled=parsed_document is None,
-                help="Generate uses AI. Publish imports final copy into the review queue.",
-            )
-            if process_markdown and parsed_document is not None:
-                try:
-                    policy_path = catalog[selected_account][0]
-                    if parsed_document.mode == ContentMode.GENERATE:
-                        missing = _missing_provider_credentials()
-                        if missing:
-                            raise ValueError(
-                                "Missing AI credentials: "
-                                + ", ".join(missing)
-                                + ". Dán key tạm trong Kết nối AI hoặc cấu hình key hệ thống."
-                            )
-                        runtime = _runtime_env()
-
-                        def provider_factory(role, **kwargs):
-                            return create_role_provider(role, env=runtime, **kwargs)
-
-                        with st.spinner("Researching, writing, and evaluating content…"):
-                            result = PipelineOrchestrator(
-                                store,
-                                provider_factory=provider_factory,
-                                publisher=PolicyPublisherRouter(
-                                    store,
-                                    mode="dry-run",
-                                    env=runtime,
-                                ),
-                            ).run(
-                                request=parsed_document.to_content_request(),
-                                policy_path=policy_path,
-                                mode=PipelineMode(parsed_document.pipeline),
-                            )
-                        run_id = result.run_id
-                        state = result.workflow_state.value
-                        message = (
-                            f"Content created for {result.policy.account_id} · state `{state}`."
-                        )
-                    else:
-                        with st.spinner("Validating policy and creating an auditable draft…"):
-                            imported = import_publish_document(
-                                store,
-                                policy_path=policy_path,
-                                document=parsed_document,
-                            )
-                        run_id = imported.run_id
-                        state = imported.workflow_state.value
-                        message = (
-                            f"Final copy imported for {imported.policy.account_id} · state `{state}`."
-                        )
-                        if not imported.hard_rule_passed:
-                            message += " Hard-rule violations must be resolved in Review."
-                    st.session_state["generation_result"] = {"run_id": str(run_id)}
-                    _set_notice("success", message)
-                    _invalidate_snapshot_download()
-                    st.rerun()
-                except PipelineRunError as exc:
-                    if exc.code == "network":
-                        st.error(
-                            f"Không kết nối được AI provider sau ba lần thử. Run `{exc.run_id}` "
-                            "đã được lưu. Mở **Kết nối AI → Kiểm tra 3 kết nối** và kiểm tra "
-                            "internet/proxy/firewall."
-                        )
-                    elif exc.code in {"authentication", "permission_denied"}:
-                        st.error(
-                            f"Provider từ chối credential hoặc permission. Run `{exc.run_id}` "
-                            "đã được lưu. Hãy cập nhật key rồi kiểm tra kết nối."
-                        )
-                    else:
-                        st.error(
-                            f"Generation failed at `{exc.step.value}` ({exc.code}). "
-                            f"Run `{exc.run_id}` is saved for investigation: {exc}"
-                        )
-                except (ContentMarkdownError, PolicyParseError, ValueError, RuntimeError) as exc:
-                    st.error(str(exc))
-    with right:
-        st.subheader("Templates")
-        st.caption("Generate uses AI. Publish imports final copy.")
-        template_columns = st.columns(2)
-        template_columns[0].download_button(
-            "Download Generate template",
-            data=GENERATE_TEMPLATE,
-            file_name="content-generate.md",
-            mime="text/markdown",
-            width="stretch",
+    if not catalog:
+        st.error("No valid channel is configured. Add one in **4 · Channels**.")
+    else:
+        selected_account = st.selectbox(
+            "Channel",
+            options=list(catalog),
+            format_func=lambda account_id: (
+                f"{_platform_label(catalog[account_id][1].platform, account_id)} · "
+                f"{catalog[account_id][1].tone}"
+            ),
+            help="Channel policy is stored separately; never place tokens or passwords in content Markdown.",
         )
-        template_columns[1].download_button(
-            "Download Publish template",
-            data=PUBLISH_TEMPLATE,
-            file_name="content-publish.md",
-            mime="text/markdown",
-            width="stretch",
-        )
-        with st.expander("Format and connection details"):
-            st.write("Markdown must contain front matter and content sections. Secrets are never stored in files.")
+
+        with st.expander("📥 Starter Templates & Markdown Guidelines", expanded=False):
+            t_col1, t_col2 = st.columns(2)
+            with t_col1:
+                st.download_button(
+                    "📄 Download Generate template (AI)",
+                    data=GENERATE_TEMPLATE,
+                    file_name="content-generate.md",
+                    mime="text/markdown",
+                    width="stretch",
+                    help="AI pipeline: research, multi-agent draft, policy critique.",
+                )
+            with t_col2:
+                st.download_button(
+                    "📝 Download Publish template (Direct)",
+                    data=PUBLISH_TEMPLATE,
+                    file_name="content-publish.md",
+                    mime="text/markdown",
+                    width="stretch",
+                    help="Direct import: bypass AI generation and send directly to Review queue.",
+                )
+            st.caption(
+                "ℹ️ Markdown drafts contain front matter and body sections. Secrets and credentials are never stored in Markdown files."
+            )
             for role in (Role.RESEARCH, Role.COPYWRITER, Role.CRITIC):
                 route = DEFAULT_ROUTES[role]
                 source = _credential_source(route.credential_env)
-                st.caption(f"{role.value.title()} · {route.provider} · {source}")
+                st.caption(f"**{role.value.title()}**: `{route.provider}` · {source}")
+
+        content_upload = st.file_uploader(
+            "Upload content Markdown *",
+            type=("md", "markdown"),
+            accept_multiple_files=False,
+            key="content_markdown_upload",
+            help="One UTF-8 file, up to 100 KB. Never upload tokens, API keys, or cookies.",
+        )
+        parsed_document = None
+        if content_upload is None:
+            st.markdown(
+                """
+                <div style="background:#f8fafc; border:1px solid #eef2f6; border-radius:10px; padding:0.6rem 0.9rem; margin-top:0.2rem; margin-bottom:0.75rem; display:flex; gap:0.65rem; align-items:center;">
+                  <span style="font-size:1.05rem;">💡</span>
+                  <span style="font-size:0.83rem; color:#64748b;">
+                    Drop your <code>.md</code> draft here. Use <strong>Starter Templates</strong> above for AI generation or direct copy import.
+                  </span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            try:
+                parsed_document = parse_content_markdown(
+                    content_upload.getvalue(),
+                    source_name=content_upload.name,
+                )
+                preview = (
+                    parsed_document.final_content
+                    if parsed_document.mode == ContentMode.PUBLISH
+                    else parsed_document.source_content or parsed_document.instructions
+                )
+                mode_color = "#0f766e" if parsed_document.mode == ContentMode.GENERATE else "#2563eb"
+                mode_bg = "rgba(15, 118, 110, 0.08)" if parsed_document.mode == ContentMode.GENERATE else "rgba(37, 99, 235, 0.08)"
+                mode_border = "rgba(15, 118, 110, 0.2)" if parsed_document.mode == ContentMode.GENERATE else "rgba(37, 99, 235, 0.2)"
+                mode_label = "🤖 AI Autonomous Generation" if parsed_document.mode == ContentMode.GENERATE else "⚡ Direct Copy Import"
+
+                st.markdown(
+                    f"""
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:0.95rem 1.25rem; margin:0.65rem 0; box-shadow:0 1px 3px rgba(0,0,0,0.02);">
+                      <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:0.4rem; align-items:center;">
+                        <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.18rem 0.65rem; border-radius:9999px; font-size:0.75rem; font-weight:700; color:{mode_color}; background:{mode_bg}; border:1px solid {mode_border};">
+                          {mode_label}
+                        </span>
+                        <span class="status-chip">Task: {parsed_document.task.value}</span>
+                        <span class="status-chip">Pipeline: {parsed_document.pipeline}</span>
+                      </div>
+                      <div style="font-weight:750; color:#0f172a; font-size:1.05rem; letter-spacing:-0.015em;">{html_lib.escape(parsed_document.topic)}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                with st.expander("👁️ View Parsed Content & Structure", expanded=False):
+                    st.text_area(
+                        "Parsed content",
+                        value=preview,
+                        height=140,
+                        disabled=True,
+                        key="parsed_markdown_preview",
+                    )
+                    st.json(dict(metadata_summary(parsed_document)))
+                    if "image" in parsed_document.block_types:
+                        st.warning(
+                            "Image Markdown is preserved, but current text adapters do not upload binary media."
+                        )
+            except ContentMarkdownError as exc:
+                st.error(f"Invalid Markdown: {exc}")
+
+        process_markdown = st.button(
+            "Continue with Markdown",
+            type="primary",
+            width="stretch",
+            disabled=parsed_document is None,
+            help="Generate uses AI. Publish imports final copy into the review queue.",
+        )
+        if process_markdown and parsed_document is not None:
+            try:
+                policy_path = catalog[selected_account][0]
+                if parsed_document.mode == ContentMode.GENERATE:
+                    missing = _missing_provider_credentials()
+                    if missing:
+                        raise ValueError(
+                            "Missing AI credentials: "
+                            + ", ".join(missing)
+                            + ". Dán key tạm trong Kết nối AI hoặc cấu hình key hệ thống."
+                        )
+                    runtime = _runtime_env()
+
+                    def provider_factory(role, **kwargs):
+                        return create_role_provider(role, env=runtime, **kwargs)
+
+                    with st.spinner("Researching, writing, and evaluating content…"):
+                        result = PipelineOrchestrator(
+                            store,
+                            provider_factory=provider_factory,
+                            publisher=PolicyPublisherRouter(
+                                store,
+                                mode="dry-run",
+                                env=runtime,
+                            ),
+                        ).run(
+                            request=parsed_document.to_content_request(),
+                            policy_path=policy_path,
+                            mode=PipelineMode(parsed_document.pipeline),
+                        )
+                    run_id = result.run_id
+                    state = result.workflow_state.value
+                    message = (
+                        f"Content created for {result.policy.account_id} · state `{state}`."
+                    )
+                else:
+                    with st.spinner("Validating policy and creating an auditable draft…"):
+                        imported = import_publish_document(
+                            store,
+                            policy_path=policy_path,
+                            document=parsed_document,
+                        )
+                    run_id = imported.run_id
+                    state = imported.workflow_state.value
+                    message = (
+                        f"Final copy imported for {imported.policy.account_id} · state `{state}`."
+                    )
+                    if not imported.hard_rule_passed:
+                        message += " Hard-rule violations must be resolved in Review."
+                st.session_state["generation_result"] = {"run_id": str(run_id)}
+                _set_notice("success", message)
+                _invalidate_snapshot_download()
+                st.rerun()
+            except PipelineRunError as exc:
+                if exc.code == "network":
+                    st.error(
+                        f"Không kết nối được AI provider sau ba lần thử. Run `{exc.run_id}` "
+                        "đã được lưu. Mở **Kết nối AI → Kiểm tra 3 kết nối** và kiểm tra "
+                        "internet/proxy/firewall."
+                    )
+                elif exc.code in {"authentication", "permission_denied"}:
+                    st.error(
+                        f"Provider từ chối credential hoặc permission. Run `{exc.run_id}` "
+                        "đã được lưu. Hãy cập nhật key rồi kiểm tra kết nối."
+                    )
+                else:
+                    st.error(
+                        f"Generation failed at `{exc.step.value}` ({exc.code}). "
+                        f"Run `{exc.run_id}` is saved for investigation: {exc}"
+                    )
+            except (ContentMarkdownError, PolicyParseError, ValueError, RuntimeError) as exc:
+                st.error(str(exc))
     _show_generation_result(store)
 
 with review_tab:
     st.header("Review")
     st.caption("Inspect the current revision and choose one action.")
     if not queue:
-        st.info(
-            "No posts are waiting. Generate one in **1 · Create content** using a policy with "
-            "`approval_required: true`."
+        st.markdown(
+            """
+            <div class="empty-state-card">
+              <div class="empty-state-icon">📋</div>
+              <div class="empty-state-title">No posts in review queue</div>
+              <p class="empty-state-desc">All caught up! Generate new content in <strong>1 · Create content</strong> using a channel policy with <code>approval_required: true</code> to review, edit, and approve posts here.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
     else:
         labels = {
@@ -1617,12 +2119,48 @@ with review_tab:
                         except (ValueError, KeyError, RuntimeError) as exc:
                             st.error(f"Rejection failed: {exc}")
             with audit_tab:
-                st.dataframe(
-                    store.get_review_actions(selected_run),
-                    width="stretch",
-                    hide_index=True,
-                )
-                st.dataframe(store.get_events(selected_run), width="stretch", hide_index=True)
+                review_actions = store.get_review_actions(selected_run)
+                if review_actions:
+                    actions_df = pd.DataFrame(review_actions)
+                    if "created_at" in actions_df.columns:
+                        actions_df["created_at"] = pd.to_datetime(actions_df["created_at"], errors="coerce")
+                    st.dataframe(
+                        actions_df,
+                        column_config={
+                            "action_id": None,
+                            "run_id": None,
+                            "created_at": st.column_config.DatetimeColumn("Action Time", format="YYYY-MM-DD HH:mm:ss"),
+                            "action": st.column_config.TextColumn("Action"),
+                            "actor": st.column_config.TextColumn("Actor"),
+                            "note": st.column_config.TextColumn("Audit Note"),
+                            "draft_id": None,
+                            "expected_version": None,
+                        },
+                        width="stretch",
+                        hide_index=True,
+                    )
+                else:
+                    st.caption("No review actions recorded.")
+                review_events = store.get_events(selected_run)
+                if review_events:
+                    rev_events_df = pd.DataFrame(review_events)
+                    if "created_at" in rev_events_df.columns:
+                        rev_events_df["created_at"] = pd.to_datetime(rev_events_df["created_at"], errors="coerce")
+                    st.dataframe(
+                        rev_events_df,
+                        column_config={
+                            "event_id": None,
+                            "run_id": None,
+                            "created_at": st.column_config.DatetimeColumn("Event Time", format="YYYY-MM-DD HH:mm:ss"),
+                            "kind": st.column_config.TextColumn("Event Kind"),
+                            "message": st.column_config.TextColumn("Message"),
+                            "entity_id": None,
+                        },
+                        width="stretch",
+                        hide_index=True,
+                    )
+                else:
+                    st.caption("No events recorded.")
 
 with publish_tab:
     st.header("Publish")
@@ -1630,7 +2168,16 @@ with publish_tab:
     _publish_result_panel()
     eligible = [run for run in runs if run.get("workflow_state") in {"passed", "approved", "dry_run"}]
     if not eligible:
-        st.info("No approved post is ready. Approve a post in **2 · Review & approve** first.")
+        st.markdown(
+            """
+            <div class="empty-state-card">
+              <div class="empty-state-icon">🚀</div>
+              <div class="empty-state-title">No approved posts ready to publish</div>
+              <p class="empty-state-desc">There are currently no approved posts ready for publishing. Review and approve a post in <strong>2 · Review</strong> to perform safe dry-runs and trigger live platform delivery.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     else:
         publish_run = st.selectbox(
             "Approved post",
@@ -1679,7 +2226,7 @@ with publish_tab:
             st.caption("Dry-run does not resolve the platform token or call an external API.")
             if st.button(
                 "Run publishing dry-run",
-                type="primary",
+                type="secondary",
                 width="stretch",
                 key="publish_dry_run",
             ):
@@ -1700,21 +2247,23 @@ with publish_tab:
             credential_ref = publish_policy.publishing.credential_ref
             session_token = ""
             if credential_ref:
-                session_token = st.text_input(
-                    f"Optional {credential_ref} override",
-                    type="password",
-                    key=f"publish_token_{publish_run}",
-                    placeholder=(
-                        "Using secure configuration"
-                        if _configured_secret(credential_ref)
-                        else "Paste current platform token"
-                    ),
-                    help=(
-                        "Leave blank to use the secure token from .env. A pasted token replaces it "
-                        "only for this browser session and is not saved to .env, Markdown, or SQLite. "
-                        "Facebook requires a Page Access Token, not a User Access Token."
-                    ),
-                )
+                token_configured = bool(_configured_secret(credential_ref))
+                with st.expander(f"🔑 {credential_ref} session override", expanded=not token_configured):
+                    session_token = st.text_input(
+                        f"Optional {credential_ref} override",
+                        type="password",
+                        key=f"publish_token_{publish_run}",
+                        placeholder=(
+                            "Using secure configuration"
+                            if token_configured
+                            else "Paste current platform token"
+                        ),
+                        help=(
+                            "Leave blank to use the secure token from .env. A pasted token replaces it "
+                            "only for this browser session and is not saved to .env, Markdown, or SQLite. "
+                            "Facebook requires a Page Access Token, not a User Access Token."
+                        ),
+                    )
             raw_target = str(publish_policy.publishing.target_id or "")
             placeholder_target = raw_target.startswith("000") or "REPLACE_WITH" in raw_target
             if placeholder_target:
@@ -1752,15 +2301,39 @@ with publish_tab:
                 except (PublishError, ValueError, KeyError) as exc:
                     st.error(f"Live publishing failed: {exc}")
         with st.expander("Delivery receipts"):
-            st.dataframe(
-                store.get_publish_attempts(publish_run),
-                width="stretch",
-                hide_index=True,
-            )
+            publish_attempts = store.get_publish_attempts(publish_run)
+            if publish_attempts:
+                attempts_df = pd.DataFrame(publish_attempts)
+                if "created_at" in attempts_df.columns:
+                    attempts_df["created_at"] = pd.to_datetime(attempts_df["created_at"], errors="coerce")
+                st.dataframe(
+                    attempts_df,
+                    column_config={
+                        "attempt_id": None,
+                        "run_id": None,
+                        "created_at": st.column_config.DatetimeColumn("Delivered At", format="YYYY-MM-DD HH:mm:ss"),
+                        "mode": st.column_config.TextColumn("Mode"),
+                        "adapter": st.column_config.TextColumn("Adapter"),
+                        "success": st.column_config.CheckboxColumn("Success"),
+                        "status_code": st.column_config.NumberColumn("Status"),
+                        "remote_post_id": st.column_config.TextColumn("Remote Post ID"),
+                        "error_message": st.column_config.TextColumn("Error"),
+                    },
+                    width="stretch",
+                    hide_index=True,
+                )
+            else:
+                st.caption("No delivery receipts recorded yet.")
 
 with accounts_tab:
-    st.header("Channels")
-    st.caption("Manage publishing destinations and content rules.")
+    chan_hdr_c1, chan_hdr_c2 = st.columns([3, 1])
+    with chan_hdr_c1:
+        st.header("Channels")
+        st.caption("Manage publishing destinations and content rules.")
+    with chan_hdr_c2:
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+        if st.button("🌐 Channel Accounts", type="secondary", width="stretch", key="btn_accounts_tab_modal", help="Open credentials & OAuth modal"):
+            _show_channel_accounts_dialog(catalog)
     if policy_errors:
         for error in policy_errors:
             st.error(error)
@@ -1820,9 +2393,34 @@ with accounts_tab:
                 key="inspect_policy",
             )
             inspect_path, inspect_policy = catalog[inspect_account]
-            st.write(f"**Audience:** {inspect_policy.audience}")
-            st.write(f"**Tone:** {inspect_policy.tone}")
-            st.write(f"**Goal:** {inspect_policy.goal}")
+            st.markdown(
+                f"""
+                <div class="channel-detail-panel">
+                  <div style="font-weight:750; color:#0f172a; font-size:1.02rem; margin-bottom:0.6rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+                    <div style="display:flex; align-items:center; gap:0.45rem;">
+                      <span>📋 Strategy & Editorial Identity</span>
+                      <span class="status-chip">{html_lib.escape(inspect_policy.platform)} · {'Active' if inspect_policy.active else 'Paused'}</span>
+                    </div>
+                    <span style="font-size:0.75rem; color:#64748b; font-family:'JetBrains Mono',monospace;">{html_lib.escape(inspect_path.name)}</span>
+                  </div>
+                  <div class="channel-detail-grid">
+                    <div class="channel-detail-item">
+                      <div class="channel-detail-label">🎯 Target Audience</div>
+                      <div class="channel-detail-val">{html_lib.escape(inspect_policy.audience or 'General social audience')}</div>
+                    </div>
+                    <div class="channel-detail-item">
+                      <div class="channel-detail-label">🎭 Tone & Voice</div>
+                      <div class="channel-detail-val">{html_lib.escape(inspect_policy.tone or 'Practical, engaging')}</div>
+                    </div>
+                    <div class="channel-detail-item" style="grid-column: 1 / -1;">
+                      <div class="channel-detail-label">⛳ Primary Objective / Goal</div>
+                      <div class="channel-detail-val">{html_lib.escape(inspect_policy.goal or 'Build trust and deliver actionable ideas')}</div>
+                    </div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
             with st.expander("View policy Markdown"):
                 st.code(inspect_path.read_text(encoding="utf-8"), language="markdown")
                 st.download_button(
@@ -1844,6 +2442,14 @@ with accounts_tab:
                         }
                         for account_id, (path, policy) in catalog.items()
                     ],
+                    column_config={
+                        "account_id": st.column_config.TextColumn("Channel ID"),
+                        "platform": st.column_config.TextColumn("Platform"),
+                        "active": st.column_config.CheckboxColumn("Active"),
+                        "publisher": st.column_config.TextColumn("Adapter"),
+                        "approval_required": st.column_config.CheckboxColumn("Approval Req."),
+                        "file": st.column_config.TextColumn("Policy File"),
+                    },
                     width="stretch",
                     hide_index=True,
                 )
@@ -1883,102 +2489,104 @@ with accounts_tab:
                 value="Help the audience apply useful ideas and encourage qualified engagement.",
                 height=90,
             )
-            constraints_text = st.text_area(
-                "Hard constraints · one per line",
-                value=(
-                    "Do not promise guaranteed results.\n"
-                    "Use concrete and actionable language.\n"
-                    "Keep a human accountable for final publication."
-                ),
-                height=120,
-            )
-            banned_text = st.text_area(
-                "Banned terms · one per line",
-                value="guaranteed\nrevolutionary",
-                height=90,
-            )
-            hashtags_text = st.text_area(
-                "Required hashtags · one per line",
-                value="#ResponsibleAI",
-                height=90,
-            )
-            examples_text = st.text_area(
-                "Voice examples · 2–3 posts, one per line",
-                value=(
-                    "Start with one useful experiment, measure the outcome, and keep a human owner.\n"
-                    "Treat every AI draft as a proposal that still needs evidence and review."
-                ),
-                height=120,
-            )
-            length_col, threshold_col = st.columns(2)
-            with length_col:
-                max_length = st.number_input(
-                    "Maximum post length",
-                    min_value=1,
-                    max_value=10_000,
-                    value=500,
+            with st.expander("🛡️ Content Guardrails & Voice Rules", expanded=False):
+                constraints_text = st.text_area(
+                    "Hard constraints · one per line",
+                    value=(
+                        "Do not promise guaranteed results.\n"
+                        "Use concrete and actionable language.\n"
+                        "Keep a human accountable for final publication."
+                    ),
+                    height=120,
                 )
-            with threshold_col:
-                threshold = st.slider("Critic pass threshold", 0, 100, 80)
-            st.markdown("**Scoring rubric — must total 100**")
-            rubric_columns = st.columns(4)
-            compliance = rubric_columns[0].number_input(
-                "Policy",
-                min_value=0,
-                max_value=100,
-                value=40,
-            )
-            clarity = rubric_columns[1].number_input(
-                "Clarity",
-                min_value=0,
-                max_value=100,
-                value=25,
-            )
-            usefulness = rubric_columns[2].number_input(
-                "Usefulness",
-                min_value=0,
-                max_value=100,
-                value=25,
-            )
-            originality = rubric_columns[3].number_input(
-                "Originality",
-                min_value=0,
-                max_value=100,
-                value=10,
-            )
-            st.markdown("**Publishing configuration**")
-            adapter = {
-                "Facebook": "facebook_page",
-                "Threads": "threads",
-                "LinkedIn": "linkedin",
-            }[platform]
-            st.caption(f"{platform} publishing is configured automatically.")
-            approval_required = st.checkbox(
-                "Require human approval before publishing",
-                value=True,
-            )
-            target_id = st.text_input(
-                {
-                    "Facebook": "Facebook Page ID",
-                    "Threads": "Threads User ID",
-                    "LinkedIn": "LinkedIn Person URN",
-                }[platform],
-            )
-            credential_ref = st.text_input(
-                "Token environment variable · uppercase name only",
-                placeholder=f"{platform.upper()}_MY_ACCOUNT_TOKEN",
-            )
-            if platform == "Threads":
-                topic_tag = st.text_input("Fallback topic tag")
-                topic_candidates_text = st.text_area(
-                    "Topic tag candidates · one per line, maximum five",
+                banned_text = st.text_area(
+                    "Banned terms · one per line",
+                    value="guaranteed\nrevolutionary",
                     height=90,
                 )
-                trend_search = st.checkbox("Select the most active configured topic tag")
-            else:
-                topic_tag = ""
-                topic_candidates_text = ""
-                trend_search = False
+                hashtags_text = st.text_area(
+                    "Required hashtags · one per line",
+                    value="#ResponsibleAI",
+                    height=90,
+                )
+                examples_text = st.text_area(
+                    "Voice examples · 2–3 posts, one per line",
+                    value=(
+                        "Start with one useful experiment, measure the outcome, and keep a human owner.\n"
+                        "Treat every AI draft as a proposal that still needs evidence and review."
+                    ),
+                    height=120,
+                )
+            with st.expander("⚖️ Critic Threshold & Scoring Rubric", expanded=False):
+                length_col, threshold_col = st.columns(2)
+                with length_col:
+                    max_length = st.number_input(
+                        "Maximum post length",
+                        min_value=1,
+                        max_value=10_000,
+                        value=500,
+                    )
+                with threshold_col:
+                    threshold = st.slider("Critic pass threshold", 0, 100, 80)
+                st.markdown("**Scoring rubric — must total 100**")
+                rubric_columns = st.columns(4)
+                compliance = rubric_columns[0].number_input(
+                    "Policy",
+                    min_value=0,
+                    max_value=100,
+                    value=40,
+                )
+                clarity = rubric_columns[1].number_input(
+                    "Clarity",
+                    min_value=0,
+                    max_value=100,
+                    value=25,
+                )
+                usefulness = rubric_columns[2].number_input(
+                    "Usefulness",
+                    min_value=0,
+                    max_value=100,
+                    value=25,
+                )
+                originality = rubric_columns[3].number_input(
+                    "Originality",
+                    min_value=0,
+                    max_value=100,
+                    value=10,
+                )
+            with st.expander("🚀 Publishing Destination & Credentials", expanded=False):
+                adapter = {
+                    "Facebook": "facebook_page",
+                    "Threads": "threads",
+                    "LinkedIn": "linkedin",
+                }[platform]
+                st.caption(f"{platform} publishing is configured automatically.")
+                approval_required = st.checkbox(
+                    "Require human approval before publishing",
+                    value=True,
+                )
+                target_id = st.text_input(
+                    {
+                        "Facebook": "Facebook Page ID",
+                        "Threads": "Threads User ID",
+                        "LinkedIn": "LinkedIn Person URN",
+                    }[platform],
+                )
+                credential_ref = st.text_input(
+                    "Token environment variable · uppercase name only",
+                    placeholder=f"{platform.upper()}_MY_ACCOUNT_TOKEN",
+                )
+                if platform == "Threads":
+                    topic_tag = st.text_input("Fallback topic tag")
+                    topic_candidates_text = st.text_area(
+                        "Topic tag candidates · one per line, maximum five",
+                        height=90,
+                    )
+                    trend_search = st.checkbox("Select the most active configured topic tag")
+                else:
+                    topic_tag = ""
+                    topic_candidates_text = ""
+                    trend_search = False
             build_policy = st.form_submit_button(
                 "Generate channel configuration",
                 type="primary",
@@ -2154,7 +2762,28 @@ with analytics_tab:
         if not runs:
             st.info("No runs yet. Generate content in **1 · Create content**.")
         else:
-            st.dataframe(runs, width="stretch", hide_index=True)
+            runs_df = pd.DataFrame(runs)
+            if not runs_df.empty:
+                if "created_at" in runs_df.columns:
+                    runs_df["created_at"] = pd.to_datetime(runs_df["created_at"], errors="coerce")
+                if "score" in runs_df.columns:
+                    runs_df["score"] = pd.to_numeric(runs_df["score"], errors="coerce").fillna(0).clip(0, 100)
+            
+            run_column_config = {
+                "run_id": None,
+                "current_draft_id": None,
+                "created_at": st.column_config.DatetimeColumn("Created", format="YYYY-MM-DD HH:mm"),
+                "account_id": st.column_config.TextColumn("Channel", width="small"),
+                "topic": st.column_config.TextColumn("Topic", width="medium"),
+                "workflow_state": st.column_config.TextColumn("Status", width="small"),
+                "score": st.column_config.ProgressColumn("Critic Score", min_value=0, max_value=100, format="%d"),
+                "rewrite_count": st.column_config.NumberColumn("Rewrites", format="%d", width="small"),
+                "task": st.column_config.TextColumn("Task", width="small"),
+                "pipeline": st.column_config.TextColumn("Pipeline", width="small"),
+                "source_type": None,
+                "state": None,
+            }
+            st.dataframe(runs_df, column_config=run_column_config, width="stretch", hide_index=True)
             history_run = st.selectbox(
                 "Inspect run",
                 options=[run["run_id"] for run in runs],
@@ -2204,49 +2833,154 @@ with analytics_tab:
                 ["Events", "Revisions", "Critics", "Reviews", "Publishing", "Artifacts"],
                 key="analytics_detail_tabs",
             )
-            detail_tabs[0].dataframe(
-                store.get_events(history_run),
-                width="stretch",
-                hide_index=True,
-            )
+            hist_events = store.get_events(history_run)
+            if hist_events:
+                hist_events_df = pd.DataFrame(hist_events)
+                if "created_at" in hist_events_df.columns:
+                    hist_events_df["created_at"] = pd.to_datetime(hist_events_df["created_at"], errors="coerce")
+                detail_tabs[0].dataframe(
+                    hist_events_df,
+                    column_config={
+                        "event_id": None,
+                        "run_id": None,
+                        "created_at": st.column_config.DatetimeColumn("Event Time", format="YYYY-MM-DD HH:mm:ss"),
+                        "kind": st.column_config.TextColumn("Kind"),
+                        "message": st.column_config.TextColumn("Message"),
+                        "entity_id": None,
+                    },
+                    width="stretch",
+                    hide_index=True,
+                )
+            else:
+                detail_tabs[0].caption("No events recorded.")
             detail_tabs[1].json(store.get_draft_revisions(history_run))
             detail_tabs[2].json(store.get_critic_results(history_run))
-            detail_tabs[3].dataframe(
-                store.get_review_actions(history_run),
-                width="stretch",
-                hide_index=True,
-            )
-            detail_tabs[4].dataframe(
-                store.get_publish_attempts(history_run),
-                width="stretch",
-                hide_index=True,
-            )
+            hist_actions = store.get_review_actions(history_run)
+            if hist_actions:
+                hist_actions_df = pd.DataFrame(hist_actions)
+                if "created_at" in hist_actions_df.columns:
+                    hist_actions_df["created_at"] = pd.to_datetime(hist_actions_df["created_at"], errors="coerce")
+                detail_tabs[3].dataframe(
+                    hist_actions_df,
+                    column_config={
+                        "action_id": None,
+                        "run_id": None,
+                        "created_at": st.column_config.DatetimeColumn("Action Time", format="YYYY-MM-DD HH:mm:ss"),
+                        "action": st.column_config.TextColumn("Action"),
+                        "actor": st.column_config.TextColumn("Actor"),
+                        "note": st.column_config.TextColumn("Audit Note"),
+                        "draft_id": None,
+                        "expected_version": None,
+                    },
+                    width="stretch",
+                    hide_index=True,
+                )
+            else:
+                detail_tabs[3].caption("No review actions recorded.")
+            hist_attempts = store.get_publish_attempts(history_run)
+            if hist_attempts:
+                hist_attempts_df = pd.DataFrame(hist_attempts)
+                if "created_at" in hist_attempts_df.columns:
+                    hist_attempts_df["created_at"] = pd.to_datetime(hist_attempts_df["created_at"], errors="coerce")
+                detail_tabs[4].dataframe(
+                    hist_attempts_df,
+                    column_config={
+                        "attempt_id": None,
+                        "run_id": None,
+                        "created_at": st.column_config.DatetimeColumn("Timestamp", format="YYYY-MM-DD HH:mm:ss"),
+                        "mode": st.column_config.TextColumn("Mode"),
+                        "adapter": st.column_config.TextColumn("Adapter"),
+                        "success": st.column_config.CheckboxColumn("Success"),
+                        "status_code": st.column_config.NumberColumn("Status"),
+                        "remote_post_id": st.column_config.TextColumn("Remote Post ID"),
+                        "error_message": st.column_config.TextColumn("Error"),
+                    },
+                    width="stretch",
+                    hide_index=True,
+                )
+            else:
+                detail_tabs[4].caption("No publish attempts recorded.")
             detail_tabs[5].json(store.get_artifacts(history_run))
     with score_tab:
         score_rows = store.score_history()
         if score_rows:
             score_frame = pd.DataFrame(score_rows)
-            score_frame["created_at"] = pd.to_datetime(score_frame["created_at"])
+            score_frame["created_at"] = pd.to_datetime(score_frame["created_at"], errors="coerce")
+            if "score" in score_frame.columns:
+                score_frame["score"] = pd.to_numeric(score_frame["score"], errors="coerce").fillna(0).clip(0, 100)
             st.line_chart(score_frame, x="created_at", y="score", color="account_id")
-            st.dataframe(score_frame, width="stretch", hide_index=True)
+            st.dataframe(
+                score_frame,
+                column_config={
+                    "run_id": None,
+                    "created_at": st.column_config.DatetimeColumn("Evaluated At", format="YYYY-MM-DD HH:mm"),
+                    "score": st.column_config.ProgressColumn("Critic Score", min_value=0, max_value=100, format="%d"),
+                    "account_id": st.column_config.TextColumn("Channel"),
+                    "decision": st.column_config.TextColumn("Decision"),
+                    "rule_passed": st.column_config.CheckboxColumn("Rule Passed"),
+                },
+                width="stretch",
+                hide_index=True,
+            )
         else:
             st.info("No Critic scores yet.")
     with usage_tab:
-        if usage["by_run"]:
-            st.subheader("Per post/account")
-            st.dataframe(usage["by_run"], width="stretch", hide_index=True)
-        else:
-            st.info("No provider usage yet.")
-        if usage["by_provider"]:
-            st.subheader("Per provider/model")
-            st.dataframe(usage["by_provider"], width="stretch", hide_index=True)
-        st.json(usage["total"])
+        st.subheader("Tokens & Quota Consumption")
+        st.caption("Track tokens, retries, and API provider consumption across content runs.")
+
+        tot = usage.get("total", {})
+        total_tokens = tot.get("total_tokens", 0) or 0
+        input_tokens = tot.get("input_tokens", 0) or 0
+        output_tokens = tot.get("output_tokens", 0) or 0
+        retry_rate = tot.get("retry_rate", 0.0) or 0.0
+
+        u_col1, u_col2, u_col3, u_col4 = st.columns(4)
+        u_col1.metric("Total Tokens", f"{total_tokens:,}")
+        u_col2.metric("Prompt Tokens", f"{input_tokens:,}")
+        u_col3.metric("Completion Tokens", f"{output_tokens:,}")
+        u_col4.metric("Retry Rate", f"{retry_rate * 100:.1f}%")
+
+        if usage.get("by_run"):
+            st.markdown("##### Token Breakdown per Post / Account")
+            by_run_df = pd.DataFrame(usage["by_run"])
+            st.dataframe(
+                by_run_df,
+                column_config={
+                    "run_id": st.column_config.TextColumn("Run ID", width="small"),
+                    "account_id": st.column_config.TextColumn("Channel", width="small"),
+                    "total_tokens": st.column_config.NumberColumn("Total Tokens", format="%d"),
+                    "input_tokens": st.column_config.NumberColumn("Input Tokens", format="%d"),
+                    "output_tokens": st.column_config.NumberColumn("Output Tokens", format="%d"),
+                    "estimated_cost_usd": st.column_config.NumberColumn("Cost (USD)", format="$%.4f"),
+                },
+                width="stretch",
+                hide_index=True,
+            )
+
+        if usage.get("by_provider"):
+            st.markdown("##### Provider & Model Breakdown")
+            by_prov_df = pd.DataFrame(usage["by_provider"])
+            st.dataframe(
+                by_prov_df,
+                column_config={
+                    "provider": st.column_config.TextColumn("Provider"),
+                    "model": st.column_config.TextColumn("Model"),
+                    "total_tokens": st.column_config.NumberColumn("Total Tokens", format="%d"),
+                    "input_tokens": st.column_config.NumberColumn("Input Tokens", format="%d"),
+                    "output_tokens": st.column_config.NumberColumn("Output Tokens", format="%d"),
+                },
+                width="stretch",
+                hide_index=True,
+            )
+
+        if not usage.get("by_run") and not usage.get("by_provider"):
+            st.info("No detailed provider token telemetry recorded yet. Metrics will populate on your next generation run.")
+
     with data_tab:
-        st.subheader("Collision-safe SQLite snapshots")
-        st.write(
-            "The application uses **one canonical operational database** so runs and approvals "
-            "stay consistent. Downloads receive a timestamp plus random suffix; the local "
-            "rotation retains at most 20 snapshots."
+        st.subheader("Collision-Safe SQLite Snapshots")
+        st.caption(
+            "The application operates on one canonical operational database to guarantee consistency. "
+            "Downloads produce an immutable snapshot with a timestamp and unique suffix; local storage retains at most 20 snapshots."
         )
         snapshot_directory = database_path.parent / "snapshots"
         retained = (
@@ -2254,14 +2988,26 @@ with analytics_tab:
             if snapshot_directory.exists()
             else 0
         )
-        st.metric("Retained local snapshots", retained)
-        st.code(str(snapshot_bundle["name"]))
+        data_col1, data_col2 = st.columns([1, 2])
+        with data_col1:
+            st.metric("Retained Snapshots", retained)
+        with data_col2:
+            st.markdown(
+                f"""
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:0.85rem 1.1rem; margin-top:0.25rem;">
+                  <div style="font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.25rem;">Prepared Snapshot Package</div>
+                  <div style="font-family:'JetBrains Mono',monospace; font-size:0.85rem; color:#0f766e; font-weight:600;">{html_lib.escape(str(snapshot_bundle["name"]))}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         st.download_button(
             "Download prepared unique snapshot",
             data=snapshot_bundle["data"],
             file_name=str(snapshot_bundle["name"]),
             mime="application/vnd.sqlite3",
             width="stretch",
+            type="primary",
             on_click=_invalidate_snapshot_download,
             key="analytics_snapshot_download",
         )
@@ -2271,16 +3017,17 @@ with analytics_tab:
 
 with help_tab:
     st.header("Help center")
-    st.caption("A concise guide for creating, approving, and safely publishing content.")
+    st.caption("A concise, step-by-step operating guide for creating, reviewing, and safely publishing content.")
     help_columns = st.columns(3)
-    for column, number, title, copy in (
-        (help_columns[0], "01", "Create", "Choose a channel and upload one UTF-8 Markdown request."),
-        (help_columns[1], "02", "Review", "Check the final copy, record a decision, and approve it."),
-        (help_columns[2], "03", "Publish", "Validate with dry-run, then confirm the live destination."),
-    ):
+    step_themes = [
+        ("#0f766e", "01", "Create", "Select destination channel, choose template, and import Markdown draft."),
+        ("#4f46e5", "02", "Review", "Inspect generated copy, evaluate Critic scores, and record human approval."),
+        ("#2563eb", "03", "Publish", "Perform dry-run verification first, then execute safe live delivery."),
+    ]
+    for column, (accent, number, title, copy) in zip(help_columns, step_themes):
         column.markdown(
             f"""
-            <div class="help-card">
+            <div class="help-card" style="--platform:{accent}">
               <div class="card-kicker">Step {number}</div>
               <div class="card-value">{title}</div>
               <p class="card-copy">{copy}</p>
@@ -2293,51 +3040,113 @@ with help_tab:
         ["Quick start", "Connections", "Safe publishing", "Admin tools"], key="help_tabs"
     )
     with quick_tab:
-        st.markdown(
-            """
-            1. In **Create**, select the destination and upload a Generate or Publish template.
-            2. Confirm the parsed preview. Generate uses AI; Publish imports finished copy.
-            3. In **Review**, inspect the content and approve it.
-            4. In **Publish**, run a dry-run, verify the destination, and publish when ready.
-            """
-        )
-        st.info("Publish reads the approved draft from SQLite. No second upload is required.")
+        for num, title, text in (
+            (
+                "1",
+                "Select Channel & Prepare Markdown",
+                "In <strong>Create content</strong>, pick your destination account. Download a starter template (<code>content-generate.md</code> for AI multi-agent creation, or <code>content-publish.md</code> for manual copy import).",
+            ),
+            (
+                "2",
+                "Multi-Agent AI Pipeline",
+                "During generation, Research, Copywriter, and Critic agents execute sequentially to ensure tone, formatting constraints, and policy compliance.",
+            ),
+            (
+                "3",
+                "Human-in-the-Loop Review",
+                "In <strong>Review</strong>, inspect the proposed post, view critique suggestions, and approve it. You can edit copy at any time (creating an immutable revision).",
+            ),
+            (
+                "4",
+                "Dry-run Verification & Live Delivery",
+                "In <strong>Publish</strong>, always execute a dry-run first to simulate endpoint connectivity and payload validity before confirming live publishing.",
+            ),
+        ):
+            st.markdown(
+                f"""
+                <div class="help-guide-card">
+                  <div style="display:flex; align-items:flex-start; gap:0.75rem;">
+                    <span class="help-flow-num">{num}</span>
+                    <div>
+                      <div style="font-weight:750; color:#0f172a; font-size:0.95rem;">{title}</div>
+                      <div style="color:#64748b; font-size:0.85rem; margin-top:0.25rem; line-height:1.45;">{text}</div>
+                    </div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        st.info("💡 Approved posts are read directly from SQLite — no secondary upload is needed.")
+
     with connection_tab:
         st.markdown(
             """
-            - Open **AI connections** only for AI-assisted generation.
-            - Open **Channel connections** to connect Facebook, Threads, or LinkedIn.
-            - Blank password fields use secure system configuration; typed keys are session-only.
-            - LinkedIn live publishing requires a valid member token and person URN.
-            """
+            <div class="channel-detail-panel">
+              <div style="font-weight:750; color:#0f172a; font-size:1rem; margin-bottom:0.75rem;">🔑 API Keys & Social Authentication</div>
+              <div class="channel-detail-grid">
+                <div class="channel-detail-item">
+                  <div class="channel-detail-label">🤖 AI Provider Engines</div>
+                  <div class="channel-detail-val">Configure keys in the sidebar (OpenAI, Anthropic, Gemini, Groq, Mistral). Unfilled keys default securely to system environment variables.</div>
+                </div>
+                <div class="channel-detail-item">
+                  <div class="channel-detail-label">🌐 Social Channel OAuth</div>
+                  <div class="channel-detail-val">Open <strong>Channel Accounts</strong> in the sidebar to view status, paste session tokens, or complete LinkedIn OAuth 2.0 authorization.</div>
+                </div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+
     with safety_tab:
         st.markdown(
             """
-            - Never place tokens, passwords, cookies, or client secrets in Markdown.
-            - Use dry-run before the first live delivery to every new destination.
-            - Facebook targets a managed Page; LinkedIn currently targets a personal profile.
-            - Human approval, permission checks, idempotency, and audit records remain mandatory.
-            - Reconnect OAuth when a token is expired and cannot be refreshed.
-            """
+            <div class="channel-detail-panel">
+              <div style="font-weight:750; color:#0f172a; font-size:1rem; margin-bottom:0.75rem;">🛡️ Publishing Safety & Operational Guardrails</div>
+              <div style="display:flex; flex-direction:column; gap:0.65rem;">
+                <div class="channel-detail-item">
+                  <div class="channel-detail-label">🔒 Zero Secret Leakage</div>
+                  <div class="channel-detail-val">Never put credentials, tokens, or passwords inside Markdown files. All secrets are AES-encrypted on disk or injected via environment variables.</div>
+                </div>
+                <div class="channel-detail-item">
+                  <div class="channel-detail-label">🧪 Mandatory Dry-Run Verification</div>
+                  <div class="channel-detail-val">Perform a dry-run simulation before every new destination delivery to verify channel targets, account permissions, and formatting.</div>
+                </div>
+                <div class="channel-detail-item">
+                  <div class="channel-detail-label">📜 Immutable Audit Trail</div>
+                  <div class="channel-detail-val">Every human review decision, edit, critique result, and publish attempt is permanently recorded in SQLite.</div>
+                </div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+
     with admin_tab:
-        with st.expander("CLI commands"):
+        with st.expander("💻 Useful CLI Commands", expanded=False):
             st.code(
-                """python run.py --list-accounts
-python run.py --account responsible-ai-lab --topic "Campaign topic"
+                """# List all configured channels
+python run.py --list-accounts
+
+# Generate content via terminal
+python run.py --account responsible-ai-lab --topic "AI Ethics Campaign"
+
+# Dry-run publish an approved run
 python run.py --publish-approved RUN_ID --publish-mode dry-run
+
+# Run full test suite
 python -m pytest -q""",
                 language="powershell",
             )
-        with st.expander("Policy Markdown reference"):
+        with st.expander("📄 Channel Policy Reference & Blank Template", expanded=False):
             st.write(
-                "A policy defines the account, platform, audience, tone, constraints, "
-                "quality threshold, model route, and publishing adapter."
+                "A channel policy defines the audience, tone, hard constraints, quality threshold, "
+                "AI model routing, and publishing destination adapter."
             )
             st.download_button(
                 "Download blank policy template",
                 data=(ROOT / "accounts" / "template.md").read_bytes(),
                 file_name="account-policy-template.md",
                 mime="text/markdown",
+                type="secondary",
             )
