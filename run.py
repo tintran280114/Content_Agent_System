@@ -15,10 +15,12 @@ if str(SRC) not in sys.path:
 from dotenv import load_dotenv
 
 from content_agent.ai.models import ContentTask
+from content_agent.meta_auth import EncryptedTokenStore, ThreadsTokenManager
 from content_agent.orchestrator import PipelineMode, PipelineOrchestrator, PipelineRunError
 from content_agent.platform import SQLiteRunStore
-from content_agent.policy import PolicyParseError, load_policies, load_policy
+from content_agent.policy import AccountPolicy, PolicyParseError, load_policies, load_policy
 from content_agent.publisher import PolicyPublisherRouter, PublishError
+from content_agent.x_auth import EncryptedXTokenStore, XTokenManager
 
 DEFAULT_TOPIC = "How small teams can use AI responsibly for social content"
 
@@ -93,7 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--publish-mode",
         choices=("dry-run", "live"),
         default="dry-run",
-        help="External publisher gate. Default: dry-run; live can call Meta APIs.",
+        help="External publisher gate. Default: dry-run; live can call configured social APIs.",
     )
     return parser
 
@@ -108,6 +110,27 @@ def resolve_policy_path(value: str, accounts_dir: Path) -> Path:
         return candidate
     filename = candidate.name if candidate.suffix.casefold() == ".md" else f"{candidate.name}.md"
     return accounts_dir / filename
+
+
+def _credential_status(policy: AccountPolicy) -> tuple[str, str]:
+    """Report publish readiness without printing or decrypting a token value."""
+
+    credential_ref = policy.publishing.credential_ref
+    if not credential_ref:
+        return "n/a", "n/a"
+    try:
+        if policy.publishing.adapter == "threads":
+            store = EncryptedTokenStore.from_env(os.environ, base_dir=ROOT)
+            status = ThreadsTokenManager(env=os.environ, store=store).status(credential_ref)
+            return str(status.configured).lower(), status.source
+        if policy.publishing.adapter == "x":
+            store = EncryptedXTokenStore.from_env(os.environ, base_dir=ROOT)
+            status = XTokenManager(env=os.environ, store=store).status(credential_ref)
+            return str(status.configured).lower(), status.source
+    except (RuntimeError, ValueError, OSError):
+        return "false", "invalid_configuration"
+    configured = bool(os.environ.get(credential_ref, "").strip())
+    return str(configured).lower(), "environment" if configured else "missing"
 
 
 def _print_result(result, *, database: Path, pipeline: str) -> None:
@@ -148,9 +171,7 @@ def main(argv: list[str] | None = None) -> int:
             policies = load_policies(paths)
             for policy in policies:
                 credential_ref = policy.publishing.credential_ref
-                credential_present = (
-                    str(bool(os.environ.get(credential_ref, "").strip())).lower() if credential_ref else "n/a"
-                )
+                credential_present, credential_source = _credential_status(policy)
                 topic_tag_mode = (
                     "trend"
                     if policy.publishing.trend_search
@@ -161,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"\tpublisher={policy.publishing.adapter}\tmax_length={policy.max_length}"
                     f"\tcredential_ref={credential_ref or 'none'}"
                     f"\tcredential_present={credential_present}"
+                    f"\tcredential_source={credential_source}"
                     f"\ttopic_tag_mode={topic_tag_mode}"
                 )
             return 0

@@ -12,12 +12,15 @@ from content_agent.critics import render_post
 from content_agent.platform import SQLiteRunStore
 from content_agent.policy import parse_policy_text
 from content_agent.publisher import (
+    BlueskyPublisher,
+    EnvironmentCredentialResolver,
     FacebookPagePublisher,
     LinkedInPublisher,
     MockPublisher,
     PolicyPublisherRouter,
     PublishError,
     ThreadsPublisher,
+    XPublisher,
 )
 from content_agent.workflow import DraftOrigin, PublishStatus, WorkflowState
 
@@ -154,7 +157,15 @@ class FakeClient:
         self.get_responses = list(get_responses or [])
         self.get_calls: list[dict] = []
 
-    def post(self, url: str, *, data=None, json=None, headers, timeout: float) -> FakeResponse:
+    def post(
+        self,
+        url: str,
+        *,
+        data=None,
+        json=None,
+        headers,
+        timeout: float,
+    ) -> FakeResponse:
         self.calls.append(
             {
                 "url": url,
@@ -373,7 +384,7 @@ class PublisherTests(unittest.TestCase):
         run_id, _ = self.create_publishable_run(
             adapter="threads",
             credential_ref="THREADS_TEST_TOKEN",
-            target_id="987654321",
+            target_id="me",
         )
         client = FakeClient(
             [
@@ -395,16 +406,36 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(receipt.status, PublishStatus.PUBLISHED)
         self.assertEqual(receipt.remote_post_id, "thread-42")
         self.assertEqual(len(client.calls), 2)
-        self.assertTrue(client.calls[0]["url"].endswith("/987654321/threads"))
+        self.assertTrue(client.calls[0]["url"].endswith("/me/threads"))
         self.assertEqual(client.calls[0]["data"]["media_type"], "TEXT")
-        self.assertTrue(client.calls[1]["url"].endswith("/987654321/threads_publish"))
+        self.assertTrue(client.calls[1]["url"].endswith("/me/threads_publish"))
         self.assertEqual(client.calls[1]["data"]["creation_id"], "container-1")
+
+    def test_threads_live_posts_to_the_configured_user_id(self) -> None:
+        run_id, _ = self.create_publishable_run(
+            adapter="threads",
+            credential_ref="THREADS_TEST_TOKEN",
+            target_id="27800000000000000",
+        )
+        client = FakeClient(
+            [FakeResponse(200, {"id": "container-1"}), FakeResponse(200, {"id": "thread-42"})]
+        )
+        ThreadsPublisher(
+            self.store,
+            mode="live",
+            client=client,
+            env={"THREADS_TEST_TOKEN": "threads-private-token"},
+            sleeper=lambda _: None,
+        ).publish(run_id)
+
+        self.assertTrue(client.calls[0]["url"].endswith("/27800000000000000/threads"))
+        self.assertTrue(client.calls[1]["url"].endswith("/27800000000000000/threads_publish"))
 
     def test_threads_live_silently_refreshes_near_expiry(self) -> None:
         run_id, _ = self.create_publishable_run(
             adapter="threads",
             credential_ref="THREADS_TEST_TOKEN",
-            target_id="987654321",
+            target_id="me",
         )
         client = FakeClient(
             [
@@ -443,11 +474,196 @@ class PublisherTests(unittest.TestCase):
             "Bearer rotated-private-token",
         )
 
+    def test_x_live_posts_text_for_authenticated_user(self) -> None:
+        run_id, draft = self.create_publishable_run(
+            adapter="x",
+            credential_ref="X_TEST_TOKEN",
+            target_id="me",
+        )
+        client = FakeClient(
+            [
+                FakeResponse(
+                    201,
+                    {
+                        "data": {
+                            "id": "x-post-42",
+                            "text": "published",
+                        }
+                    },
+                )
+            ]
+        )
+
+        receipt = XPublisher(
+            self.store,
+            mode="live",
+            credential_resolver=EnvironmentCredentialResolver({"X_TEST_TOKEN": "x-user-access-token"}),
+            client=client,
+            env={},
+            sleeper=lambda _: None,
+        ).publish(run_id)
+
+        self.assertEqual(receipt.status, PublishStatus.PUBLISHED)
+        self.assertEqual(receipt.remote_post_id, "x-post-42")
+        self.assertTrue(client.calls[0]["url"].endswith("/2/tweets"))
+        self.assertEqual(
+            client.calls[0]["json"]["text"],
+            f"{draft.content}\n\n{draft.call_to_action}\n\n#SafeAutomation",
+        )
+        self.assertEqual(
+            client.calls[0]["headers"]["Authorization"],
+            "Bearer x-user-access-token",
+        )
+
+    def test_router_selects_x_without_resolving_a_token_in_dry_run(self) -> None:
+        run_id, _ = self.create_publishable_run(
+            adapter="x",
+            credential_ref="X_MISSING_TOKEN",
+            target_id="me",
+        )
+        client = FakeClient([])
+
+        receipt = PolicyPublisherRouter(
+            self.store,
+            mode="dry-run",
+            client=client,
+            env={},
+        ).publish(run_id)
+
+        self.assertEqual(receipt.status, PublishStatus.DRY_RUN)
+        self.assertEqual(receipt.destination, "x:me")
+        self.assertEqual(client.calls, [])
+
+    def test_x_payment_required_has_actionable_safe_error(self) -> None:
+        run_id, _ = self.create_publishable_run(
+            adapter="x",
+            credential_ref="X_TEST_TOKEN",
+            target_id="me",
+        )
+        publisher = XPublisher(
+            self.store,
+            mode="live",
+            credential_resolver=EnvironmentCredentialResolver({"X_TEST_TOKEN": "x-user-access-token"}),
+            client=FakeClient([FakeResponse(402, {"detail": "private billing response"})]),
+            env={},
+            sleeper=lambda _: None,
+        )
+
+        with self.assertRaises(PublishError) as caught:
+            publisher.publish(run_id)
+
+        self.assertEqual(caught.exception.code, "publish_payment_required")
+        self.assertEqual(caught.exception.status_code, 402)
+        self.assertIn("Developer Console", str(caught.exception))
+        self.assertNotIn("private billing response", str(caught.exception))
+        self.assertEqual(self.store.get_publish_attempts(run_id)[0]["status"], "failed")
+
+    def test_bluesky_live_creates_session_and_post_with_app_password(self) -> None:
+        run_id, draft = self.create_publishable_run(
+            adapter="bluesky",
+            credential_ref="BLUESKY_TEST_APP_PASSWORD",
+            target_id="content-agent.bsky.social",
+        )
+        client = FakeClient(
+            [
+                FakeResponse(
+                    200,
+                    {
+                        "accessJwt": "short-lived-access-jwt",
+                        "refreshJwt": "private-refresh-jwt",
+                        "did": "did:plc:contentagent",
+                        "handle": "content-agent.bsky.social",
+                    },
+                ),
+                FakeResponse(
+                    200,
+                    {
+                        "uri": (
+                            "at://did:plc:contentagent/app.bsky.feed.post/"
+                            "content-agent-record"
+                        ),
+                        "cid": "bafy-content-agent",
+                    },
+                ),
+            ]
+        )
+
+        receipt = BlueskyPublisher(
+            self.store,
+            mode="live",
+            client=client,
+            env={"BLUESKY_TEST_APP_PASSWORD": "xxxx-xxxx-xxxx-xxxx"},
+            sleeper=lambda _: None,
+        ).publish(run_id)
+
+        self.assertEqual(receipt.status, PublishStatus.PUBLISHED)
+        self.assertTrue(receipt.remote_post_id.startswith("at://"))
+        self.assertEqual(receipt.attempt_count, 2)
+        self.assertTrue(client.calls[0]["url"].endswith("com.atproto.server.createSession"))
+        self.assertEqual(client.calls[0]["json"]["identifier"], "content-agent.bsky.social")
+        self.assertEqual(client.calls[0]["json"]["password"], "xxxx-xxxx-xxxx-xxxx")
+        self.assertNotIn("Authorization", client.calls[0]["headers"])
+        self.assertTrue(client.calls[1]["url"].endswith("com.atproto.repo.createRecord"))
+        self.assertEqual(
+            client.calls[1]["headers"]["Authorization"],
+            "Bearer short-lived-access-jwt",
+        )
+        record = client.calls[1]["json"]["record"]
+        self.assertEqual(record["$type"], "app.bsky.feed.post")
+        self.assertEqual(
+            record["text"],
+            f"{draft.content}\n\n{draft.call_to_action}\n\n#SafeAutomation",
+        )
+        self.assertTrue(record["createdAt"].endswith("Z"))
+        self.assertNotIn("xxxx-xxxx-xxxx-xxxx", receipt.model_dump_json())
+
+    def test_router_selects_bluesky_without_secret_in_dry_run(self) -> None:
+        run_id, _ = self.create_publishable_run(
+            adapter="bluesky",
+            credential_ref="BLUESKY_MISSING_APP_PASSWORD",
+            target_id="content-agent.bsky.social",
+        )
+        client = FakeClient([])
+
+        receipt = PolicyPublisherRouter(
+            self.store,
+            mode="dry-run",
+            client=client,
+            env={},
+        ).publish(run_id)
+
+        self.assertEqual(receipt.status, PublishStatus.DRY_RUN)
+        self.assertEqual(receipt.destination, "bluesky:content-agent.bsky.social")
+        self.assertEqual(client.calls, [])
+
+    def test_bluesky_authentication_error_does_not_leak_response(self) -> None:
+        run_id, _ = self.create_publishable_run(
+            adapter="bluesky",
+            credential_ref="BLUESKY_TEST_APP_PASSWORD",
+            target_id="content-agent.bsky.social",
+        )
+        publisher = BlueskyPublisher(
+            self.store,
+            mode="live",
+            client=FakeClient(
+                [FakeResponse(401, {"message": "private provider response"})]
+            ),
+            env={"BLUESKY_TEST_APP_PASSWORD": "xxxx-xxxx-xxxx-xxxx"},
+            sleeper=lambda _: None,
+        )
+
+        with self.assertRaises(PublishError) as caught:
+            publisher.publish(run_id)
+
+        self.assertEqual(caught.exception.code, "publish_authentication")
+        self.assertNotIn("private provider response", str(caught.exception))
+        self.assertNotIn("xxxx-xxxx-xxxx-xxxx", str(caught.exception))
+
     def test_threads_selects_most_active_configured_topic_tag(self) -> None:
         run_id, _ = self.create_publishable_run(
             adapter="threads",
             credential_ref="THREADS_TEST_TOKEN",
-            target_id="987654321",
+            target_id="me",
             publishing_extra=(
                 "- topic_tag: Responsible AI\n"
                 "- topic_tag_candidates: Responsible AI | AI Tools | AI for Business\n"
@@ -493,7 +709,7 @@ class PublisherTests(unittest.TestCase):
         run_id, _ = self.create_publishable_run(
             adapter="threads",
             credential_ref="THREADS_MISSING_TOKEN",
-            target_id="987654321",
+            target_id="me",
             publishing_extra=(
                 "- topic_tag: Responsible AI\n"
                 "- topic_tag_candidates: Responsible AI | AI Tools\n"

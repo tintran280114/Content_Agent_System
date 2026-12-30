@@ -1,15 +1,57 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from uuid import uuid4
 
 import _bootstrap  # noqa: F401
 from content_agent.platform import SQLiteRunStore
+from content_agent.policy import load_policy
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class StorageTests(unittest.TestCase):
+    def test_legacy_x_user_id_is_normalized_only_when_loaded(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = SQLiteRunStore(Path(directory) / "legacy-policy.sqlite3")
+            policy = load_policy(ROOT / "accounts" / "startup-growth.md")
+            run_id = uuid4()
+            store.start_run(
+                run_id=run_id,
+                topic="Legacy X policy",
+                policy=policy,
+                source_path="legacy-x.md",
+            )
+            legacy_payload = policy.model_dump(mode="json")
+            legacy_payload["publishing"]["target_id"] = "123456789"
+            raw_json = json.dumps(legacy_payload)
+            connection = sqlite3.connect(store.database_path)
+            try:
+                connection.execute(
+                    "UPDATE policies SET payload_json = ? WHERE run_id = ?",
+                    (raw_json, str(run_id)),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+            loaded = store.get_policy(run_id)
+            connection = sqlite3.connect(store.database_path)
+            try:
+                frozen = connection.execute(
+                    "SELECT payload_json FROM policies WHERE run_id = ?",
+                    (str(run_id),),
+                ).fetchone()[0]
+            finally:
+                connection.close()
+
+        self.assertEqual(loaded.publishing.target_id, "me")
+        self.assertEqual(json.loads(frozen)["publishing"]["target_id"], "123456789")
+
     def test_internal_sqlite_enables_wal_mode(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "runtime.sqlite3"
@@ -203,12 +245,9 @@ class StorageTests(unittest.TestCase):
             connection = sqlite3.connect(database)
             try:
                 table_sql = connection.execute(
-                    "SELECT sql FROM sqlite_master "
-                    "WHERE type = 'table' AND name = 'draft_revisions'"
+                    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'draft_revisions'"
                 ).fetchone()[0]
-                legacy = connection.execute(
-                    "SELECT draft_id, origin FROM draft_revisions"
-                ).fetchone()
+                legacy = connection.execute("SELECT draft_id, origin FROM draft_revisions").fetchone()
             finally:
                 connection.close()
 

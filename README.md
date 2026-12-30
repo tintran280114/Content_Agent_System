@@ -2,8 +2,8 @@
 
 Policy-driven social-content pipeline with a guided Streamlit studio, CLI batch
 automation, and embedded SQLite evidence. A non-technical operator can create
-an account policy, upload one content Markdown file, generate a post with three
-AI providers or import a publish-ready post, review/approve it, and publish from
+an account policy, upload one content Markdown file, generate a post with
+AI agents or import a publish-ready post, review/approve it, and publish from
 one UI. The same canonical orchestrator powers AI generation in the UI, CLI,
 and scheduled batch.
 
@@ -12,23 +12,27 @@ Markdown AccountPolicy + Content Markdown -> ContentRequest
   -> Gemini Research
   -> Groq Copywriter
   -> local Rule Critic
-  -> GitHub Models LLM Critic
+  -> Groq LLM Critic (separate, smaller model)
   -> pass / at most two Groq rewrites / human review
-  -> guarded policy-selected Publisher (mock / Facebook Page / Threads)
+  -> guarded policy-selected Publisher (mock / Facebook Page / Threads / LinkedIn / X / Bluesky)
   -> SQLite -> guided Streamlit create/review/publish studio
 ```
 
 ## Implemented scope
 
 - One canonical `PipelineOrchestrator` used by draft and full CLI modes.
-- Three differentiated Facebook, Threads, and X policies plus an account template.
-- Three separate LLM providers with structured contracts and metadata.
+- Three differentiated evaluation policies, a Bluesky policy example, and an account template.
+- Swappable LLM providers (Gemini, Groq, GitHub Models) with structured contracts and metadata.
 - Hybrid deterministic/LLM Critic, maximum two AI rewrites, and fail-safe review.
 - Bounded retry/backoff and application-side daily request/token quotas.
-- Mock, Facebook Page, and Threads publishers with dry-run and explicit live gates.
+- Mock, Facebook Page, Threads, LinkedIn, X, and Bluesky text publishers with dry-run and explicit live gates.
 - Threads topic tags with optional recent-activity selection from up to five niche candidates.
 - Encrypted Threads token storage, OAuth exchange, proactive refresh, publish
   reservations, retry/backoff, and remote post IDs.
+- One-click X OAuth 2.0 PKCE, encrypted access/refresh-token rotation, `/2/users/me`
+  identity binding, and text publishing through `/2/tweets`.
+- Free-tier Bluesky text publishing with a revocable App Password, short-lived
+  session JWT, and captured `at://` Post URI.
 - Session-only manual AI-key overrides with system-default fallback and safe connection probes.
 - SQLite runs, events, revisions, scores, review audit, usage, and publish receipts.
 - Collision-safe SQLite download names with a bounded 20-snapshot local rotation.
@@ -38,7 +42,7 @@ Markdown AccountPolicy + Content Markdown -> ContentRequest
   approve/reject/edit, guarded publish, history, score, token, cost, and retry views.
 - Resumable 10-topic x 3-policy evaluation with raw-output comparisons.
 
-The system includes guarded Facebook Page and Threads text publishing.
+The system includes guarded Facebook Page, Threads, LinkedIn, X, and Bluesky text publishing.
 Authentication/RBAC, multi-tenancy, media uploads, a cloud database, and a full
 web application remain outside this release.
 
@@ -52,10 +56,10 @@ python -m pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Fill `.env` with your own `GEMINI_API_KEY`, `GROQ_API_KEY`, and
-`GITHUB_MODELS_TOKEN`. Never commit `.env`. Quota limits are also configurable
-in that file. Meta credentials are optional unless `--publish-mode live` is
-used; see [Meta publishing](docs/meta_publishing.md).
+Fill `.env` with your own `GEMINI_API_KEY` and `GROQ_API_KEY`
+(`GITHUB_MODELS_TOKEN` only if a policy routes to GitHub Models). Never commit `.env`. Quota limits are also configurable
+in that file. Social credentials are optional unless `--publish-mode live` is
+used; see [social publishing](docs/meta_publishing.md).
 
 In Streamlit, a key pasted under **AI connections** is a session-only manual
 override. If the field is blank, the app falls back to the system default:
@@ -114,7 +118,7 @@ mock/dry-run a safe post or leave it in `human_review`; rejected, failed, and
 unapproved content cannot publish. Exit code `4` means the batch stopped before
 the next account because a provider/application quota was exhausted.
 
-## Guarded Meta publishing
+## Guarded social publishing
 
 New policies default to the mock adapter. A real policy contains only a public
 target ID and uppercase `credential_ref`; the referenced token stays in `.env`
@@ -135,11 +139,18 @@ python run.py --publish-approved RUN_ID --publish-mode live
 Facebook uses a Page access token; password-based personal-profile automation
 is not supported. That includes clone-account password/cookie/session
 automation: use an operator-authorized Facebook Page instead. Threads uses the
-container + publish flow. Tokens are never put in URLs, logs, SQLite payloads,
-or Markdown.
+container + publish flow. X uses an OAuth-owned user and `POST /2/tweets`.
+Bluesky uses a separate, revocable App Password to create a short-lived session
+and `com.atproto.repo.createRecord`; never use the account's main password.
+Tokens are never put in URLs, logs, SQLite payloads, or Markdown.
 
-The exact manual token slot is the policy's `credential_ref`. For the bundled
-Threads account it is:
+The default Threads flow is OAuth: open **Channel connections**, choose
+**Kết nối Threads tự động bằng OAuth**, and select **Connect Threads**. After
+Meta permission is granted, the callback exchanges and stores the token without
+asking the operator to copy an authorization code or access token.
+
+Manual long-lived-token entry remains a fallback. Its slot is the policy's
+`credential_ref`; for the bundled Threads account it is:
 
 ```dotenv
 # .env
@@ -153,15 +164,15 @@ python run.py --list-accounts
 ```
 
 The line reports `credential_ref`, `credential_present=true|false`, and
-`topic_tag_mode`. When a token expires, replace the value after `=` in `.env`
-and rerun the command; do not edit a token into `accounts/*.md`.
+`credential_source`, and `topic_tag_mode`. An expired Threads token requires
+**Connect Threads** again; do not edit a token into `accounts/*.md`.
 
 Threads policy example:
 
 ```md
 ## Publishing
 - adapter: threads
-- target_id: YOUR_THREADS_USER_ID
+- target_id: me
 - credential_ref: THREADS_RESPONSIBLE_AI_TOKEN
 - topic_tag: Responsible AI
 - topic_tag_candidates: Responsible AI | AI Tools | AI for Business
@@ -172,6 +183,41 @@ Threads policy example:
 With `trend_search: true`, the publisher searches only those configured,
 niche-relevant candidates over recent Threads results and uses the candidate
 with the most matches. It does not inject an unrelated global trend.
+
+X policy example:
+
+```md
+## Publishing
+- adapter: x
+- target_id: me
+- credential_ref: X_STARTUP_GROWTH_TOKEN
+- approval_required: false
+```
+
+Create an OAuth 2.0 Web App in the X Developer Console, configure the exact
+callback URL, and enable `tweet.read tweet.write users.read offline.access`.
+Set `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REDIRECT_URI`, and the shared Fernet
+encryption key in `.env`. Then open **Channel connections** and click
+**Connect X**. The app creates PKCE state/verifier data server-side, exchanges
+the callback automatically, binds the token to `/2/users/me`, and silently
+rotates the refresh token before the two-hour access token expires.
+
+Bluesky policy example:
+
+```md
+## Publishing
+- adapter: bluesky
+- target_id: your-handle.bsky.social
+- credential_ref: BLUESKY_DEMO_APP_PASSWORD
+- approval_required: true
+```
+
+Create an App Password in Bluesky **Settings → Privacy and security → App
+passwords**, put it in `.env` or the session-only Streamlit password field, and
+use the same **Publish live now** flow. Bluesky does not require a Developer App
+or API credits; hosted services still enforce anti-spam rate limits.
+
+Full setup and demo steps are in [the Vietnamese user journey](docs/user_journey_vi.md).
 
 ## Run the guided Content Studio
 
@@ -223,8 +269,9 @@ Threads OAuth instructions.
 
 `.github/workflows/batch.yml` supports manual dispatch and runs at 08:17 and
 20:17 in `Asia/Ho_Chi_Minh`. Add the three provider credentials as repository
-Actions Secrets. For Meta delivery, add the matching
+Actions Secrets. For social delivery, add the matching
 `FACEBOOK_COMMUNITY_PAGE_TOKEN` and/or `THREADS_RESPONSIBLE_AI_TOKEN` Secret.
+For a Bluesky policy based on the example, add `BLUESKY_DEMO_APP_PASSWORD`.
 Scheduled workflows only run after this workflow is on the repository default
 branch.
 
@@ -303,15 +350,15 @@ tests/                      offline contracts, integration, UI, safety tests
 
 - Social APIs are unreachable unless the operator passes `--publish-mode live`.
 - Markdown contains secret references, never tokens or passwords.
-- Facebook Page and Threads requests use bearer authorization and deterministic
-  delivery reservations.
+- Facebook Page, Threads, X, and Bluesky publish requests use authenticated APIs and
+  deterministic delivery reservations.
 - Hard policy violations cannot be waived by the LLM or a reviewer.
-- Copywriter/rewriter and Critic use different providers.
+- Copywriter/rewriter and Critic use different models.
 - Provider retries do not consume the two-rewrite content budget.
 - Every failure has a normalized code and persisted event trail.
 - Provider keys stay in local environment variables or Actions Secrets.
 
 Read [architecture](docs/architecture.md),
-[Meta publishing](docs/meta_publishing.md),
+[social publishing](docs/meta_publishing.md),
 [known limitations](docs/known_limitations.md), and
 [release evidence](docs/day2_day3_evidence.md).

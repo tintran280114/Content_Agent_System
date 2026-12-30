@@ -7,6 +7,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -54,7 +55,27 @@ class CliTests(unittest.TestCase):
         self.assertTrue(any("responsible-ai-lab" in line for line in lines))
         self.assertTrue(any("credential_ref=THREADS_RESPONSIBLE_AI_TOKEN" in line for line in lines))
         self.assertTrue(any("credential_present=" in line for line in lines))
+        self.assertTrue(any("credential_source=" in line for line in lines))
         self.assertTrue(any("topic_tag_mode=trend" in line for line in lines))
+
+    def test_x_encrypted_store_is_reported_as_configured(self) -> None:
+        policy = run_module.load_policy(ROOT / "accounts" / "startup-growth.md")
+        with (
+            patch.object(
+                run_module.EncryptedXTokenStore,
+                "from_env",
+                return_value=object(),
+            ),
+            patch.object(run_module, "XTokenManager") as manager,
+        ):
+            manager.return_value.status.return_value = SimpleNamespace(
+                configured=True,
+                source="encrypted_store",
+            )
+            present, source = run_module._credential_status(policy)
+
+        self.assertEqual(present, "true")
+        self.assertEqual(source, "encrypted_store")
 
     def test_missing_policy_has_actionable_exit(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

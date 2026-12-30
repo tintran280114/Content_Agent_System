@@ -76,8 +76,8 @@ class PolicyBuilderInput(StrictModel):
         )
         if total != 100:
             raise ValueError(f"rubric weights must total 100, currently {total}")
-        if self.adapter not in {"mock", "facebook_page", "threads", "linkedin"}:
-            raise ValueError("adapter must be mock, facebook_page, threads, or linkedin")
+        if self.adapter not in {"mock", "facebook_page", "threads", "linkedin", "x", "bluesky"}:
+            raise ValueError("adapter must be mock, facebook_page, threads, linkedin, x, or bluesky")
         if self.adapter != "threads" and (self.topic_tag or self.topic_tag_candidates or self.trend_search):
             raise ValueError("topic/community tag settings are available only for Threads")
         return self
