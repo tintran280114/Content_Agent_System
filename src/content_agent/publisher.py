@@ -260,9 +260,7 @@ class MockPublisher(_GuardedPublisher):
         if existing:
             return existing
         topic_tag = policy.publishing.topic_tag or (
-            policy.publishing.topic_tag_candidates[0]
-            if policy.publishing.topic_tag_candidates
-            else None
+            policy.publishing.topic_tag_candidates[0] if policy.publishing.topic_tag_candidates else None
         )
         receipt = PublishReceipt(
             run_id=UUID(str(run_id)),
@@ -785,11 +783,7 @@ class ThreadsPublisher(_MetaPublisher):
             draft = self.store.get_current_draft(run_id)
             draft_tag = getattr(draft, "topic_tag", None)
             candidates = self._topic_tag_candidates(policy)
-            topic_tag = (
-                draft_tag
-                or policy.publishing.topic_tag
-                or (candidates[0] if candidates else None)
-            )
+            topic_tag = draft_tag or policy.publishing.topic_tag or (candidates[0] if candidates else None)
             return self._dry_run(run_id, pending=pending, topic_tag=topic_tag)
         total_attempts = 0
         try:
@@ -1347,9 +1341,7 @@ class BlueskyPublisher(_MetaPublisher):
             return self._dry_run(run_id, pending=pending)
         total_attempts = 0
         try:
-            app_password = self.credential_resolver.resolve(
-                str(policy.publishing.credential_ref)
-            )
+            app_password = self.credential_resolver.resolve(str(policy.publishing.credential_ref))
             session, _, session_attempts = self._post_json(
                 f"{self.graph_host}/xrpc/com.atproto.server.createSession",
                 payload={"identifier": handle, "password": app_password},
@@ -1362,9 +1354,7 @@ class BlueskyPublisher(_MetaPublisher):
                     "invalid_publish_response",
                     "Bluesky session response did not contain the expected account identity.",
                 )
-            created_at = datetime.now(UTC).isoformat(timespec="milliseconds").replace(
-                "+00:00", "Z"
-            )
+            created_at = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
             response, status_code, publish_attempts = self._post_json(
                 f"{self.graph_host}/xrpc/com.atproto.repo.createRecord",
                 payload={

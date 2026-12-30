@@ -31,6 +31,12 @@ from content_agent.content_markdown import (
     parse_content_markdown,
 )
 from content_agent.critics import render_post
+from content_agent.linkedin_auth import (
+    LinkedInAuthError,
+    LinkedInOAuthClient,
+    LinkedInTokenManager,
+    build_linkedin_authorization_url,
+)
 from content_agent.meta_auth import (
     THREADS_OAUTH_PENDING_STORE,
     EncryptedTokenStore,
@@ -38,12 +44,6 @@ from content_agent.meta_auth import (
     ThreadsOAuthClient,
     ThreadsTokenManager,
     build_threads_authorization_url,
-)
-from content_agent.linkedin_auth import (
-    LinkedInAuthError,
-    LinkedInOAuthClient,
-    LinkedInTokenManager,
-    build_linkedin_authorization_url,
 )
 from content_agent.orchestrator import PipelineMode, PipelineOrchestrator, PipelineRunError
 from content_agent.platform import SQLiteRunStore
@@ -444,31 +444,45 @@ def _render_threads_post_card(
     is_threads = platform_key == "threads"
     themes = {
         "facebook": ("#1877f2", "f", "#ffffff", "#1c1e21", "#65676b", "#d8dadf", "Like · Comment · Share"),
-        "linkedin": ("#0a66c2", "in", "#ffffff", "#191919", "#666666", "#d6d6d6", "Like · Comment · Repost · Send"),
-        "threads": ("#101010", "@", "#101010", "#f5f5f5", "#a1a1aa", "#2a2a2a", "Like · Reply · Repost · Share"),
+        "linkedin": (
+            "#0a66c2",
+            "in",
+            "#ffffff",
+            "#191919",
+            "#666666",
+            "#d6d6d6",
+            "Like · Comment · Repost · Send",
+        ),
+        "threads": (
+            "#101010",
+            "@",
+            "#101010",
+            "#f5f5f5",
+            "#a1a1aa",
+            "#2a2a2a",
+            "Like · Reply · Repost · Share",
+        ),
         "x": ("#111827", "𝕏", "#ffffff", "#0f1419", "#536471", "#cfd9de", "Reply · Repost · Like · Share"),
         "bluesky": ("#0085ff", "🦋", "#ffffff", "#0b0f14", "#42576c", "#d4dbe2", "Reply · Repost · Like"),
     }
-    brand, mark, background, text_color, muted, border, actions = themes.get(
-        platform_key, themes["linkedin"]
-    )
+    brand, mark, background, text_color, muted, border, actions = themes.get(platform_key, themes["linkedin"])
     if is_threads and topic_tag and topic_tag.strip():
         clean_tag = topic_tag.strip().removeprefix("#")
         tag_html = (
             f'<span style="display: inline-flex; align-items: center; gap: 5px; background: #162638; '
-            f'border: 1px solid #254160; color: #38bdf8; font-weight: 700; padding: 3px 11px; border-radius: 14px; '
+            f"border: 1px solid #254160; color: #38bdf8; font-weight: 700; padding: 3px 11px; border-radius: 14px; "
             f'font-size: 13px; margin-left: 6px; box-shadow: 0 2px 8px rgba(56, 189, 248, 0.15);">'
             f'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">'
             f'<circle cx="12" cy="6" r="2.5"/><circle cx="6" cy="16" r="2.5"/><circle cx="18" cy="16" r="2.5"/>'
-            f'</svg>'
-            f'{clean_tag}'
-            f'</span>'
+            f"</svg>"
+            f"{clean_tag}"
+            f"</span>"
         )
     elif is_threads:
         tag_html = (
             '<span style="display: inline-flex; align-items: center; color: #8e8e93; font-size: 12px; font-style: italic; margin-left: 6px;">'
-            '(No topic tag)'
-            '</span>'
+            "(No topic tag)"
+            "</span>"
         )
     else:
         tag_html = ""
@@ -477,26 +491,26 @@ def _render_threads_post_card(
     safe_account = html_lib.escape(account_id)
 
     card_html = (
-        f'<div style="background:{background};color:{text_color};border:1px solid {border};border-top:6px solid {brand};border-radius:8px;padding:22px 24px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif;margin:10px 0 22px;box-shadow:0 14px 34px rgba(20,33,61,.16);">'
+        f"<div style=\"background:{background};color:{text_color};border:1px solid {border};border-top:6px solid {brand};border-radius:8px;padding:22px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:10px 0 22px;box-shadow:0 14px 34px rgba(20,33,61,.16);\">"
         f'<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">'
         f'<div style="display: flex; align-items: center; gap: 10px;">'
         f'<div style="width:42px;height:42px;border-radius:4px;background:{brand};display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px;">'
-        f'{mark}'
-        f'</div>'
+        f"{mark}"
+        f"</div>"
         f'<div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 15px; font-weight: 600;">'
         f'<span style="color:{text_color};font-weight:700;">{safe_account}</span>'
-        f'{tag_html}'
-        f'</div>'
-        f'</div>'
+        f"{tag_html}"
+        f"</div>"
+        f"</div>"
         f'<span style="color:{muted};font-size:13px;font-weight:500;">{timestamp}</span>'
-        f'</div>'
+        f"</div>"
         f'<div style="font-size:15px;line-height:1.55;color:{text_color};margin-bottom:16px;word-break:break-word;">'
-        f'{formatted_content}'
-        f'</div>'
+        f"{formatted_content}"
+        f"</div>"
         f'<div style="color:{muted};font-size:13px;font-weight:650;padding-top:12px;border-top:1px solid {border};">'
-        f'{actions}'
-        f'</div>'
-        f'</div>'
+        f"{actions}"
+        f"</div>"
+        f"</div>"
     )
     if hasattr(st, "html"):
         st.html(card_html)
@@ -860,9 +874,7 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
 
     st.markdown("**Bluesky · automatic free-tier**")
     if not bluesky_accounts:
-        st.caption(
-            "Chưa có Bluesky policy. Tạo một policy ở tab Accounts với adapter `bluesky`."
-        )
+        st.caption("Chưa có Bluesky policy. Tạo một policy ở tab Accounts với adapter `bluesky`.")
     else:
         selected_bluesky_account = st.selectbox(
             "Bluesky account",
@@ -870,16 +882,12 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
             key="bluesky_connection_account",
         )
         bluesky_policy = next(
-            policy
-            for account_id, policy in bluesky_accounts
-            if account_id == selected_bluesky_account
+            policy for account_id, policy in bluesky_accounts if account_id == selected_bluesky_account
         )
         bluesky_ref = str(bluesky_policy.publishing.credential_ref)
         bluesky_source = _credential_source(bluesky_ref)
         if bluesky_source == "missing":
-            st.warning(
-                f"Chưa có App Password cho `{bluesky_policy.publishing.target_id}`."
-            )
+            st.warning(f"Chưa có App Password cho `{bluesky_policy.publishing.target_id}`.")
         else:
             st.success(
                 f"Bluesky App Password configured from `{bluesky_source}` · "
@@ -942,9 +950,7 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
         else:
             st.warning("Threads is not connected.")
         if not status.persistent_rotation:
-            st.caption(
-                "Configure `CONTENT_AGENT_TOKEN_ENCRYPTION_KEY` to persist refreshed tokens."
-            )
+            st.caption("Configure `CONTENT_AGENT_TOKEN_ENCRYPTION_KEY` to persist refreshed tokens.")
     except MetaAuthError as exc:
         token_store = None
         manager = None
@@ -1102,9 +1108,7 @@ def _render_social_connections(catalog: dict[str, tuple[Path, object]]) -> None:
         options=[account_id for account_id, _ in linkedin],
         key="linkedin_connection_account",
     )
-    linkedin_policy = next(
-        policy for account_id, policy in linkedin if account_id == linkedin_account
-    )
+    linkedin_policy = next(policy for account_id, policy in linkedin if account_id == linkedin_account)
     linkedin_ref = str(linkedin_policy.publishing.credential_ref)
     linkedin_runtime = _runtime_env()
     try:
@@ -1407,10 +1411,10 @@ def _show_generation_result(store: SQLiteRunStore) -> None:
         f"{origin} completed · state `{workflow['state']}` · "
         f"score `{critic.score if critic else 'not scored'}`"
     )
-    topic_tag = getattr(draft, "topic_tag", None) or policy.publishing.topic_tag or (
-        policy.publishing.topic_tag_candidates[0]
-        if policy.publishing.topic_tag_candidates
-        else None
+    topic_tag = (
+        getattr(draft, "topic_tag", None)
+        or policy.publishing.topic_tag
+        or (policy.publishing.topic_tag_candidates[0] if policy.publishing.topic_tag_candidates else None)
     )
     st.markdown(_post_preview_heading(policy.platform))
     _render_threads_post_card(
@@ -1570,6 +1574,7 @@ def _approve_review_and_open_publish(run_id: str, draft_id: str, version: int) -
     except (ValueError, KeyError, RuntimeError) as exc:
         st.session_state["review_approval_error"] = f"Approval failed: {exc}"
 
+
 with st.sidebar:
     with st.expander(
         "Channel connections",
@@ -1577,7 +1582,9 @@ with st.sidebar:
     ):
         _render_social_connections(catalog)
     st.divider()
-    st.caption(f"{len(queue)} awaiting review · {sum(1 for run in runs if run.get('workflow_state') == 'published')} published")
+    st.caption(
+        f"{len(queue)} awaiting review · {sum(1 for run in runs if run.get('workflow_state') == 'published')} published"
+    )
 
 st.markdown(
     """
@@ -1610,9 +1617,7 @@ with create_tab:
     left, right = st.columns([2.5, 1], gap="large")
     with left:
         if not catalog:
-            st.error(
-                "No valid channel is configured. Add one in **4 · Channels**."
-            )
+            st.error("No valid channel is configured. Add one in **4 · Channels**.")
         else:
             selected_account = st.selectbox(
                 "Channel",
@@ -1708,9 +1713,7 @@ with create_tab:
                             )
                         run_id = result.run_id
                         state = result.workflow_state.value
-                        message = (
-                            f"Content created for {result.policy.account_id} · state `{state}`."
-                        )
+                        message = f"Content created for {result.policy.account_id} · state `{state}`."
                     else:
                         with st.spinner("Validating policy and creating an auditable draft…"):
                             imported = import_publish_document(
@@ -1720,9 +1723,7 @@ with create_tab:
                             )
                         run_id = imported.run_id
                         state = imported.workflow_state.value
-                        message = (
-                            f"Final copy imported for {imported.policy.account_id} · state `{state}`."
-                        )
+                        message = f"Final copy imported for {imported.policy.account_id} · state `{state}`."
                         if not imported.hard_rule_passed:
                             message += " Hard-rule violations must be resolved in Review."
                     st.session_state["generation_result"] = {"run_id": str(run_id)}
@@ -1767,7 +1768,9 @@ with create_tab:
             width="stretch",
         )
         with st.expander("Format and connection details"):
-            st.write("Markdown must contain front matter and content sections. Secrets are never stored in files.")
+            st.write(
+                "Markdown must contain front matter and content sections. Secrets are never stored in files."
+            )
             for role in (Role.RESEARCH, Role.COPYWRITER, Role.CRITIC):
                 route = DEFAULT_ROUTES[role]
                 source = _credential_source(route.credential_env)
@@ -1823,10 +1826,14 @@ with review_tab:
                     )
                 else:
                     st.write("**Source content:** None — created from topic and policy.")
-            topic_tag = getattr(draft, "topic_tag", None) or policy.publishing.topic_tag or (
-                policy.publishing.topic_tag_candidates[0]
-                if policy.publishing.topic_tag_candidates
-                else None
+            topic_tag = (
+                getattr(draft, "topic_tag", None)
+                or policy.publishing.topic_tag
+                or (
+                    policy.publishing.topic_tag_candidates[0]
+                    if policy.publishing.topic_tag_candidates
+                    else None
+                )
             )
             st.markdown(_post_preview_heading(policy.platform))
             _render_threads_post_card(
@@ -1996,10 +2003,14 @@ with publish_tab:
             f"Topic: {publish_request.topic} · task `{publish_request.task.value}` · "
             f"source `{publish_request.source_type.value}`"
         )
-        publish_topic_tag = getattr(publish_draft, "topic_tag", None) or publish_policy.publishing.topic_tag or (
-            publish_policy.publishing.topic_tag_candidates[0]
-            if publish_policy.publishing.topic_tag_candidates
-            else None
+        publish_topic_tag = (
+            getattr(publish_draft, "topic_tag", None)
+            or publish_policy.publishing.topic_tag
+            or (
+                publish_policy.publishing.topic_tag_candidates[0]
+                if publish_policy.publishing.topic_tag_candidates
+                else None
+            )
         )
         st.markdown(_post_preview_heading(publish_policy.platform))
         _render_threads_post_card(
@@ -2211,9 +2222,7 @@ with accounts_tab:
             inspect_account = st.selectbox(
                 "Select channel",
                 options=list(catalog),
-                format_func=lambda account_id: _platform_label(
-                    catalog[account_id][1].platform, account_id
-                ),
+                format_func=lambda account_id: _platform_label(catalog[account_id][1].platform, account_id),
                 key="inspect_policy",
             )
             inspect_path, inspect_policy = catalog[inspect_account]
@@ -2247,9 +2256,7 @@ with accounts_tab:
         else:
             st.info("No valid policies found.")
     with builder_tab:
-        st.info(
-            "Complete the form to generate and validate a channel policy."
-        )
+        st.info("Complete the form to generate and validate a channel policy.")
         with st.form("policy_builder_form"):
             identity_left, identity_right = st.columns(2)
             with identity_left:
@@ -2356,22 +2363,17 @@ with accounts_tab:
                 "Require human approval before publishing",
                 value=True,
             )
+            # The platform picker sits in the same form, so labels here cannot react to it.
             target_id = st.text_input(
-                {
-                    "Facebook": "Facebook Page ID",
-                    "Threads": "Threads User ID · leave blank to use the connected account",
-                    "LinkedIn": "LinkedIn Person URN",
-                    "X": "X target · leave blank, the connected account is used",
-                    "Bluesky": "Bluesky handle, for example name.bsky.social",
-                }[platform],
+                "Target ID",
+                help=(
+                    "Facebook: Page ID. LinkedIn: Person URN. Bluesky: full handle such as "
+                    "name.bsky.social. Threads and X: leave blank to use the connected account."
+                ),
             )
             credential_ref = st.text_input(
                 "Token environment variable · uppercase name only",
-                placeholder=(
-                    "BLUESKY_MY_ACCOUNT_APP_PASSWORD"
-                    if platform == "Bluesky"
-                    else f"{platform.upper()}_MY_ACCOUNT_TOKEN"
-                ),
+                placeholder="PLATFORM_MY_ACCOUNT_TOKEN",
             )
             if platform == "Threads":
                 topic_tag = st.text_input("Fallback topic tag")
@@ -2482,9 +2484,7 @@ with accounts_tab:
             except PolicyParseError as exc:
                 st.error(f"Markdown validation failed: {exc}")
     with upload_tab:
-        st.markdown(
-            "Administrator area: import an existing account policy `.md` file."
-        )
+        st.markdown("Administrator area: import an existing account policy `.md` file.")
         policy_upload = st.file_uploader(
             "Upload account policy Markdown",
             type=("md", "markdown"),
@@ -2531,17 +2531,15 @@ with analytics_tab:
         summary["runs"] += sum(1 for run in runs if run.get("account_id") == account_id)
     if platform_activity:
         activity_columns = st.columns(min(4, len(platform_activity)))
-        for column, (platform, summary) in zip(
-            activity_columns, sorted(platform_activity.items())
-        ):
+        for column, (platform, summary) in zip(activity_columns, sorted(platform_activity.items())):
             color, mark = _platform_theme(platform)
             column.markdown(
                 f"""
                 <div class="analytics-channel" style="--platform:{color}">
                   <div class="platform-title"><span class="platform-mark">{mark}</span>
                     <span>{html_lib.escape(platform)}</span></div>
-                  <div class="card-value">{summary['runs']} runs</div>
-                  <p class="card-copy">{summary['channels']} configured channel(s)</p>
+                  <div class="card-value">{summary["runs"]} runs</div>
+                  <p class="card-copy">{summary["channels"]} configured channel(s)</p>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -2549,8 +2547,12 @@ with analytics_tab:
     analytics_metrics = st.columns(4)
     analytics_metrics[0].metric("Runs", len(runs))
     analytics_metrics[1].metric("In review", len(queue))
-    analytics_metrics[2].metric("Ready", sum(1 for run in runs if run.get("workflow_state") in {"approved", "dry_run"}))
-    analytics_metrics[3].metric("Published", sum(1 for run in runs if run.get("workflow_state") == "published"))
+    analytics_metrics[2].metric(
+        "Ready", sum(1 for run in runs if run.get("workflow_state") in {"approved", "dry_run"})
+    )
+    analytics_metrics[3].metric(
+        "Published", sum(1 for run in runs if run.get("workflow_state") == "published")
+    )
     run_tab, score_tab, usage_tab, data_tab = st.tabs(
         ["Run history", "Score history", "Tokens & quota", "Data transfer"],
         key="analytics_tabs",

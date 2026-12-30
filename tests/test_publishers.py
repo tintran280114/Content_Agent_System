@@ -578,10 +578,7 @@ class PublisherTests(unittest.TestCase):
                 FakeResponse(
                     200,
                     {
-                        "uri": (
-                            "at://did:plc:contentagent/app.bsky.feed.post/"
-                            "content-agent-record"
-                        ),
+                        "uri": ("at://did:plc:contentagent/app.bsky.feed.post/content-agent-record"),
                         "cid": "bafy-content-agent",
                     },
                 ),
@@ -645,9 +642,7 @@ class PublisherTests(unittest.TestCase):
         publisher = BlueskyPublisher(
             self.store,
             mode="live",
-            client=FakeClient(
-                [FakeResponse(401, {"message": "private provider response"})]
-            ),
+            client=FakeClient([FakeResponse(401, {"message": "private provider response"})]),
             env={"BLUESKY_TEST_APP_PASSWORD": "xxxx-xxxx-xxxx-xxxx"},
             sleeper=lambda _: None,
         )
@@ -951,7 +946,6 @@ class PublisherTests(unittest.TestCase):
         self.assertIn("publishing parameter", str(caught.exception))
         self.assertIn("Meta code 100, subcode 42", str(caught.exception))
         self.assertNotIn("raw provider detail", str(caught.exception))
-
 
     def test_mock_publisher_validates_and_publishes(self) -> None:
         run_id, _ = self.create_publishable_run(

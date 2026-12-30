@@ -236,9 +236,7 @@ class StreamlitAppTests(unittest.TestCase):
                 self.assertTrue(any(draft.content in area.value for area in app.text_area))
 
                 approve_button = next(
-                    button
-                    for button in app.button
-                    if button.label == "Approve and continue to Publish"
+                    button for button in app.button if button.label == "Approve and continue to Publish"
                 )
                 approve_button.click()
                 app.run()
@@ -257,6 +255,31 @@ class StreamlitAppTests(unittest.TestCase):
                 os.environ.pop("CONTENT_AGENT_DB", None)
             else:
                 os.environ["CONTENT_AGENT_DB"] = previous
+
+    def test_channel_form_builds_each_oauth_and_handle_platform(self) -> None:
+        cases = {
+            "X": ("", "X_DEMO_TOKEN", "- target_id: me"),
+            "Threads": ("", "THREADS_DEMO_TOKEN", "- target_id: me"),
+            "Bluesky": ("demo.bsky.social", "BLUESKY_DEMO_PASSWORD", "- target_id: demo.bsky.social"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.dict(os.environ, {"CONTENT_AGENT_DB": str(Path(directory) / "form.sqlite3")}):
+                app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=15).run()
+                for platform, (target, credential, expected) in cases.items():
+                    with self.subTest(platform=platform):
+                        next(box for box in app.selectbox if box.label == "Platform").set_value(platform)
+                        fields = {field.label: field for field in app.text_input}
+                        fields["Target ID"].set_value(target)
+                        fields["Token environment variable · uppercase name only"].set_value(credential)
+                        next(
+                            button
+                            for button in app.button
+                            if button.label == "Generate channel configuration"
+                        ).click()
+                        app.run()
+                        self.assertEqual(list(app.exception), [])
+                        self.assertEqual([error.value for error in app.error], [])
+                        self.assertIn(expected, app.session_state["policy_editor"])
 
     def test_failed_run_without_draft_renders_in_history(self) -> None:
         previous = os.environ.get("CONTENT_AGENT_DB")

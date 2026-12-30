@@ -182,8 +182,8 @@ def _load_stored_policy(payload_json: str) -> AccountPolicy:
             target_id = str(publishing.get("target_id", "")).casefold()
             if adapter == "x" and target_id != "me":
                 # Older runs stored a numeric X user ID. The OAuth publisher binds
-                # the destination from the user token and uses `me`. Normalize only in memory so the frozen raw snapshot
-                # remains unchanged for audit/history.
+                # the destination from the user token and uses `me`. Normalize
+                # only in memory so the frozen raw snapshot remains unchanged for audit/history.
                 payload = dict(payload)
                 payload["publishing"] = {**publishing, "target_id": "me"}
     return AccountPolicy.model_validate(payload)
