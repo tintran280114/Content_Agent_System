@@ -61,6 +61,16 @@ class PolicyTests(unittest.TestCase):
         )
         self.assertTrue(policy.publishing.trend_search)
 
+    def test_x_policy_uses_oauth_owned_me_target(self) -> None:
+        policy = load_policy(ROOT / "accounts" / "startup-growth.md")
+        self.assertEqual(policy.platform, "X")
+        self.assertEqual(policy.publishing.adapter, "x")
+        self.assertEqual(policy.publishing.target_id, "me")
+        self.assertEqual(
+            policy.publishing.credential_ref,
+            "X_STARTUP_GROWTH_TOKEN",
+        )
+
     def test_facebook_policy_rejects_threads_topic_settings(self) -> None:
         text = (ROOT / "accounts" / "community-learning.md").read_text(encoding="utf-8")
         text = text.replace(
@@ -70,6 +80,47 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(PolicyParseError) as caught:
             parse_policy_text(text, source="facebook-with-topic-tag.md")
         self.assertIn("Publishing", str(caught.exception))
+
+    def test_x_policy_rejects_a_manually_entered_user_id(self) -> None:
+        text = (ROOT / "accounts" / "startup-growth.md").read_text(encoding="utf-8")
+        text = text.replace("- target_id: me", "- target_id: 123456789")
+        with self.assertRaises(PolicyParseError) as caught:
+            parse_policy_text(text, source="x-with-manual-user-id.md")
+        self.assertIn("target_id must be 'me'", str(caught.exception))
+
+    def test_bluesky_policy_uses_full_handle_and_app_password_reference(self) -> None:
+        text = (ROOT / "accounts" / "template.md").read_text(encoding="utf-8")
+        text = text.replace("- adapter: mock", "- adapter: bluesky")
+        text = text.replace(
+            "- approval_required: true",
+            (
+                "- target_id: content-agent.bsky.social\n"
+                "- credential_ref: BLUESKY_CONTENT_AGENT_APP_PASSWORD\n"
+                "- approval_required: true"
+            ),
+        )
+
+        policy = parse_policy_text(text, source="bluesky.md")
+
+        self.assertEqual(policy.publishing.adapter, "bluesky")
+        self.assertEqual(policy.publishing.target_id, "content-agent.bsky.social")
+
+    def test_bluesky_policy_rejects_short_name_instead_of_full_handle(self) -> None:
+        text = (ROOT / "accounts" / "template.md").read_text(encoding="utf-8")
+        text = text.replace("- adapter: mock", "- adapter: bluesky")
+        text = text.replace(
+            "- approval_required: true",
+            (
+                "- target_id: content-agent\n"
+                "- credential_ref: BLUESKY_CONTENT_AGENT_APP_PASSWORD\n"
+                "- approval_required: true"
+            ),
+        )
+
+        with self.assertRaises(PolicyParseError) as caught:
+            parse_policy_text(text, source="invalid-bluesky.md")
+
+        self.assertIn("full handle", str(caught.exception))
 
     def test_threads_policy_caps_total_topic_searches_at_five(self) -> None:
         text = (ROOT / "accounts" / "responsible-ai-lab.md").read_text(encoding="utf-8")

@@ -56,5 +56,7 @@ English
 - critic: groq@openai/gpt-oss-20b
 
 ## Publishing
-- adapter: mock
+- adapter: x
+- target_id: me
+- credential_ref: X_STARTUP_GROWTH_TOKEN
 - approval_required: false

@@ -34,6 +34,19 @@ jobs:
       THREADS_GRAPH_API_VERSION: v1.0
       FACEBOOK_COMMUNITY_PAGE_TOKEN: ${{ secrets.FACEBOOK_COMMUNITY_PAGE_TOKEN }}
       THREADS_RESPONSIBLE_AI_TOKEN: ${{ secrets.THREADS_RESPONSIBLE_AI_TOKEN }}
+      X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+      X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+      X_STARTUP_GROWTH_TOKEN: ${{ secrets.X_STARTUP_GROWTH_TOKEN }}
+      X_STARTUP_GROWTH_TOKEN_REFRESH_TOKEN: ${{ secrets.X_STARTUP_GROWTH_TOKEN_REFRESH_TOKEN }}
+      X_STARTUP_GROWTH_TOKEN_EXPIRES_AT: ${{ secrets.X_STARTUP_GROWTH_TOKEN_EXPIRES_AT }}
+      X_STARTUP_GROWTH_TOKEN_USER_ID: ${{ secrets.X_STARTUP_GROWTH_TOKEN_USER_ID }}
+      X_STARTUP_GROWTH_TOKEN_USERNAME: ${{ secrets.X_STARTUP_GROWTH_TOKEN_USERNAME }}
+      X_STARTUP_GROWTH_TOKEN_SCOPES: tweet.read tweet.write users.read offline.access
+      X_TOKEN_REFRESH_MINUTES: 10
+      BLUESKY_DEMO_APP_PASSWORD: ${{ secrets.BLUESKY_DEMO_APP_PASSWORD }}
+      BLUESKY_REQUEST_TIMEOUT_SECONDS: 30
+      CONTENT_AGENT_TOKEN_ENCRYPTION_KEY: ${{ secrets.CONTENT_AGENT_TOKEN_ENCRYPTION_KEY }}
+      CONTENT_AGENT_X_TOKEN_STORE: artifacts/x_tokens.enc
       CONTENT_AGENT_PUBLISH_MODE: ${{ vars.CONTENT_AGENT_PUBLISH_MODE || 'dry-run' }}
       CONTENT_AGENT_GEMINI_MAX_REQUESTS_PER_DAY: 100
       CONTENT_AGENT_GEMINI_MAX_TOKENS_PER_DAY: 100000
@@ -56,16 +69,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          prior_run_id="$(gh run list --workflow batch.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
+          prior_run_id="$(gh run list --workflow batch.yml --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
           if [[ -n "$prior_run_id" ]]; then
             restore_dir="${RUNNER_TEMP}/content-agent-restore"
             mkdir -p "$restore_dir"
-            if gh run download "$prior_run_id" --name content-agent-latest --dir "$restore_dir" \
-              && [[ -f "$restore_dir/content_agent.sqlite3" ]]; then
+            if gh run download "$prior_run_id" --name content-agent-latest --dir "$restore_dir"; then
               mkdir -p artifacts
-              cp "$restore_dir/content_agent.sqlite3" artifacts/content_agent.sqlite3
+              if [[ -f "$restore_dir/content_agent.sqlite3" ]]; then
+                cp "$restore_dir/content_agent.sqlite3" artifacts/content_agent.sqlite3
+              fi
+              if [[ -f "$restore_dir/x_tokens.enc" ]]; then
+                cp "$restore_dir/x_tokens.enc" artifacts/x_tokens.enc
+              fi
             else
-              echo "No reusable snapshot found; starting a new SQLite file."
+              echo "No reusable state artifact found; starting with configured secrets."
             fi
           fi
       - name: Run all accounts through the full pipeline
@@ -73,11 +90,13 @@ jobs:
           python run.py --all --pipeline full --topic "$BATCH_TOPIC"
           --database artifacts/content_agent.sqlite3
           --publish-mode "$CONTENT_AGENT_PUBLISH_MODE"
-      - name: Upload SQLite and generated evidence
+      - name: Upload SQLite evidence and encrypted renewable token state
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: content-agent-latest
-          path: artifacts/content_agent.sqlite3
+          path: |
+            artifacts/content_agent.sqlite3
+            artifacts/x_tokens.enc
           if-no-files-found: warn
           retention-days: 14

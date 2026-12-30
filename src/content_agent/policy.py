@@ -54,11 +54,11 @@ _FIELD_TO_SECTION = {
 class PublishingConfig(StrictModel):
     """Non-secret delivery settings controlled by an account policy."""
 
-    adapter: Literal["mock", "facebook_page", "threads", "linkedin"] = "mock"
+    adapter: Literal["mock", "facebook_page", "threads", "linkedin", "x", "bluesky"] = "mock"
     target_id: str | None = Field(
         default=None,
         min_length=1,
-        max_length=128,
+        max_length=253,
         pattern=r"^[A-Za-z0-9._:-]+$",
     )
     credential_ref: str | None = Field(
@@ -118,6 +118,17 @@ class PublishingConfig(StrictModel):
             raise ValueError(f"{self.adapter} publishing requires target_id")
         if not self.credential_ref:
             raise ValueError(f"{self.adapter} publishing requires credential_ref")
+        if self.adapter == "x" and self.target_id.casefold() != "me":
+            raise ValueError(
+                "x publishing target_id must be 'me'; the OAuth token selects the connected user"
+            )
+        if self.adapter == "bluesky" and not re.fullmatch(
+            r"[A-Za-z0-9](?:[A-Za-z0-9.-]{1,251}[A-Za-z0-9])?",
+            self.target_id,
+        ):
+            raise ValueError("bluesky publishing target_id must be a valid account handle")
+        if self.adapter == "bluesky" and "." not in self.target_id:
+            raise ValueError("bluesky publishing target_id must be a full handle such as name.bsky.social")
         if self.adapter != "threads" and (self.topic_tag or self.topic_tag_candidates or self.trend_search):
             raise ValueError("topic tag settings are supported only by the threads adapter")
         combined_tags = {value.casefold() for value in self.topic_tag_candidates}

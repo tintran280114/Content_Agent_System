@@ -65,11 +65,31 @@ Threads:
 ```md
 ## Publishing
 - adapter: threads
-- target_id: 987654321012345
+- target_id: me
 - credential_ref: THREADS_BRAND_USER_TOKEN
 - topic_tag: Responsible AI
 - topic_tag_candidates: Responsible AI | AI Tools | AI for Business
 - trend_search: true
+- approval_required: true
+```
+
+X:
+
+```md
+## Publishing
+- adapter: x
+- target_id: me
+- credential_ref: X_BRAND_USER_TOKEN
+- approval_required: true
+```
+
+Bluesky:
+
+```md
+## Publishing
+- adapter: bluesky
+- target_id: your-handle.bsky.social
+- credential_ref: BLUESKY_MY_ACCOUNT_APP_PASSWORD
 - approval_required: true
 ```
 
@@ -87,7 +107,12 @@ Threads topic-tag fields are optional:
   configured candidates and selects the most active one. It requires at least
   one candidate or fallback tag.
 
-Topic-tag fields fail validation on `mock` and `facebook_page` policies.
+Topic-tag fields are Threads-only and fail validation on `mock`,
+`facebook_page`, `x`, and `bluesky` policies. Threads and X may use `target_id: me`
+because the OAuth user token determines the remote account; each policy still
+needs a unique uppercase `credential_ref`. Bluesky requires a full public
+handle as `target_id`; its `credential_ref` points to a revocable App Password
+stored outside Markdown.
 
 `approval_required: true` sends an otherwise passing draft to human review.
 The studio records approval without external network access. An operator then
@@ -98,7 +123,8 @@ python run.py --publish-approved RUN_ID --publish-mode dry-run
 python run.py --publish-approved RUN_ID --publish-mode live
 ```
 
-`dry-run` is the default and does not resolve credentials or call Meta.
+`dry-run` is the default and does not resolve credentials or call any social
+platform.
 
 ## Validation behavior
 

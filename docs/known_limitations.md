@@ -1,7 +1,7 @@
 # Known limitations
 
-- Facebook Page and Threads adapters currently support text posts only; media,
-  replies, scheduling, and analytics are not implemented.
+- Facebook Page, Threads, X, and Bluesky adapters currently support text posts only;
+  media, replies, scheduling, and social analytics are not implemented.
 - Live Meta acceptance still depends on operator-owned apps, App Review,
   permissions, valid target IDs, and access tokens.
 - Threads trend-aware tagging compares recent result counts only among up to
@@ -11,6 +11,14 @@
   Streamlit sidebar. Persistent rotation requires
   `CONTENT_AGENT_TOKEN_ENCRYPTION_KEY`; local encrypted storage is not a
   substitute for a production secret manager.
+- X OAuth 2.0 PKCE and refresh-token rotation are available in the same
+  sidebar. The X Developer App must grant `offline.access`; revoked consent or
+  a rejected refresh token requires reconnecting. X API plan availability,
+  approval, quotas, and pricing remain external dependencies.
+- Bluesky automatic publishing uses a revocable App Password to create a
+  short-lived session for each delivery. It has no API billing but remains
+  subject to PDS rate limits and moderation/anti-spam controls. The current
+  adapter targets the Bluesky-hosted PDS at `bsky.social`.
 - A Facebook Page token alone has no generic refresh-token flow. Automatic
   Page-token reissuance requires a Meta App plus the corresponding Facebook
   Login/user-token lifecycle, which is outside the current adapter.
@@ -26,7 +34,9 @@
 - Community Cloud local SQLite is semi-persistent and separate from Actions;
   snapshot handoff is manual and must be downloaded before a reboot.
 - GitHub artifact retention is bounded, so it is evidence storage rather than a
-  durable operational database.
+  durable operational database. The scheduled X flow also hands its encrypted
+  rotated token store through this artifact; deleting/expiring the artifact may
+  require bootstrapping the X token secrets again.
 - The MVP has no authentication, RBAC, multi-tenancy, API server, or cloud DB.
 - A publish reservation left `pending` after a process crash requires manual
   investigation; the system blocks automatic retry to avoid duplicate posts.

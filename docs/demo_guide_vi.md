@@ -1,7 +1,7 @@
 # Demo guide — Social Content Agent Studio
 
 Kịch bản này dùng `dry-run` để chứng minh full flow mà không tạo bài thật.
-Hướng dẫn setup Facebook/Threads chi tiết nằm trong
+Hướng dẫn setup Facebook/Threads/X/Bluesky chi tiết nằm trong
 [user journey](user_journey_vi.md).
 
 ## 1. Chuẩn bị
@@ -17,7 +17,7 @@ Trong sidebar:
 
 1. Nhập tên operator.
 2. Mở **Kết nối AI** và bấm **Kiểm tra 3 kết nối**.
-3. Mở **Facebook & Threads** và show trạng thái credential.
+3. Mở **Channel connections** và show trạng thái credential.
 
 ## 2. Tạo bài bằng một file Markdown
 
@@ -55,23 +55,43 @@ Mở **3 · Publish**:
 3. Bấm **Run publishing dry-run**.
 4. Show `Publish result: dry_run` và Delivery receipts.
 
-Dry-run không đọc Meta token và không gọi Meta. Nếu quay live demo, thay target
-ID thật, có Page/Threads token hợp lệ rồi bấm **Publish live now**. Không còn
+Dry-run không đọc social token và không gọi nền tảng. Nếu quay live demo, chọn
+policy có Facebook/Threads/X/Bluesky credential hợp lệ rồi bấm **Publish live now**. Không còn
 checkbox hoặc ô nhập chuỗi `PUBLISH`; một click gửi ngay, trong khi backend vẫn
 kiểm tra state, permission, credential, target và idempotency.
 
 ## 5. Threads
 
-Trong sidebar **Facebook & Threads**:
+Trong sidebar **Channel connections**:
 
 1. Show Threads App ID/Redirect URI.
-2. Bấm **Đăng nhập và cấp quyền Threads**.
-3. Sau redirect, exchange authorization code.
+2. Bấm **Connect Threads**.
+3. Allow ở Meta; callback tự exchange code và kết nối, không copy token.
 4. Show User ID, expiry và encrypted-store status.
 5. Giải thích app tự refresh long-lived token trong bảy ngày trước hạn.
 6. Trong account policy, show `topic_tag_candidates` và `trend_search`.
 
-## 6. Audit
+## 6. X
+
+Trong sidebar **Channel connections**:
+
+1. Show OAuth 2.0 Client ID/Redirect URI; không show Client Secret.
+2. Chọn policy `startup-growth`, bấm **Connect X**.
+3. Allow trên X; callback tự dùng PKCE exchange code, không copy token.
+4. Show `@username`, hạn access token và trạng thái encrypted store.
+5. Giải thích `offline.access` cho phép app tự rotate refresh token.
+6. Generate hoặc upload content Markdown, bảo đảm dưới 280 ký tự, chạy dry-run.
+7. Nếu có X API access phù hợp, bấm **Publish live now** và show remote Post ID.
+
+## 7. Bluesky · live demo miễn phí
+
+1. Tạo App Password trong Bluesky Settings; không dùng mật khẩu chính.
+2. Tạo policy với adapter `bluesky`, full handle và secret reference.
+3. Dán App Password trong sidebar hoặc đặt trong `.env`.
+4. Generate/import bài dưới 300 ký tự, review và approve.
+5. Bấm **Publish live now**; show bài thật trên Bluesky và `at://` URI trong receipt.
+
+## 8. Audit
 
 Mở **5 · Analytics**:
 
@@ -81,10 +101,10 @@ Mở **5 · Analytics**:
 - Data transfer: SQLite snapshot có tên timestamp + random suffix; tối đa 20
   snapshot local.
 
-## 7. Câu kết video
+## 9. Câu kết video
 
 “Một content Markdown đi xuyên suốt từ input tới audit. AI generation và manual
 publish-ready content dùng chung policy/review/publisher. Nút Publish không còn
 typed confirmation, nhưng tất cả backend guard vẫn còn. Facebook Page chạy bằng
-Page Token; Threads có OAuth, encrypted token rotation và trend-aware topic
-tag.”
+Page Token; Threads có OAuth + trend-aware topic tag; X có OAuth 2.0 PKCE và
+API credit; Bluesky đăng text tự động bằng App Password mà không cần mua API.”

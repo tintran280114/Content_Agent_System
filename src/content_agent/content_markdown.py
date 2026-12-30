@@ -162,16 +162,12 @@ def _parse_front_matter(text: str) -> tuple[dict[str, str], str]:
         if not stripped or stripped.startswith("#"):
             continue
         if ":" not in stripped:
-            raise ContentMarkdownError(
-                f"Front matter line {line_number} must use 'key: value'."
-            )
+            raise ContentMarkdownError(f"Front matter line {line_number} must use 'key: value'.")
         raw_key, raw_value = stripped.split(":", 1)
         key = raw_key.strip().casefold().replace("-", "_")
         value = raw_value.strip().strip("\"'")
         if key in SECRET_FRONT_MATTER:
-            raise ContentMarkdownError(
-                f"Secret field '{raw_key.strip()}' is forbidden in content Markdown."
-            )
+            raise ContentMarkdownError(f"Secret field '{raw_key.strip()}' is forbidden in content Markdown.")
         if key not in ALLOWED_FRONT_MATTER:
             allowed = ", ".join(sorted(ALLOWED_FRONT_MATTER))
             raise ContentMarkdownError(
@@ -283,9 +279,7 @@ def parse_content_markdown(
 
     missing = [name for name in ("mode", "task") if name not in metadata]
     if missing:
-        raise ContentMarkdownError(
-            "Markdown front matter is missing: " + ", ".join(missing) + "."
-        )
+        raise ContentMarkdownError("Markdown front matter is missing: " + ", ".join(missing) + ".")
     try:
         mode = ContentMode(metadata["mode"].casefold())
     except ValueError as exc:

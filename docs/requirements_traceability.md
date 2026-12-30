@@ -42,10 +42,12 @@ without changing the account-policy contract.
 | Research Agent on Gemini | Complete | Structured `ResearchBrief`, Gemini adapter and live provider smoke |
 | Copywriter on a second provider | Complete | Groq structured `DraftPost` |
 | Hybrid Critic on a different provider | Complete | local `RuleCritic` + GitHub Models `CriticResult` |
-| Publisher is code-only and swappable | Complete | protocol + mock, Facebook Page, Threads adapters |
+| Publisher is code-only and swappable | Complete | protocol + mock, Facebook Page, Threads, X, Bluesky adapters |
 | One Markdown file per account | Complete | strict account-policy parser, three examples, template, guided builder/import |
 | No typed `PUBLISH` confirmation | Complete | one-click UI; backend workflow, permission, credential, target and idempotency guards retained |
 | Threads OAuth and silent refresh | Complete | OAuth code/long-lived exchange, encrypted store, expiry-aware proactive rotation |
+| X OAuth and silent refresh | Complete | OAuth 2.0 PKCE, `/2/users/me`, encrypted access/refresh-token rotation, `/2/tweets` |
+| Free-tier automatic social publish | Complete | Bluesky App Password session + `createRecord` + `at://` receipt |
 | Goal, constraints, examples, rubric, threshold | Complete | required parser sections and Policy Studio form |
 | Add/change account without Python edits | Complete in code/tests | UI builder saves validated `accounts/<slug>.md`; acceptance test creates a new policy |
 | Hard rules cost zero tokens | Complete | deterministic rule step is logged without provider usage |
@@ -53,7 +55,7 @@ without changing the account-policy contract.
 | Failure after two rewrites goes to human review | Complete | integration test and queue state |
 | README setup under ten minutes | Complete | Windows setup and guided Studio flow |
 | Policy specification | Complete | `docs/policy_spec.md` plus in-app Help |
-| Three differentiated policies/platforms | Complete | Facebook, Threads, X/mock examples |
+| Three differentiated policies/platforms | Complete | live-routable Facebook, Threads, and X examples |
 | Dashboard queue, score, cost/token | Complete | numbered Studio tabs and Analytics |
 | Same ten topics × three policies evaluation | Code complete; live run pending | resumable 30-case runner/report tests; full retained live report still required |
 | Demo video no more than five minutes | Pending external deliverable | `docs/demo_script.md` exists; video must still be recorded |
@@ -81,11 +83,11 @@ The product now also provides:
 5. generated-post preview/download with original-input lineage;
 6. audited edit/approve/reject actions;
 7. optional dry-run and one-click live publishing with backend guards;
-8. Threads OAuth, encrypted token rotation and in-app setup guidance.
+8. Threads OAuth plus X OAuth 2.0 PKCE, encrypted token rotation and in-app setup guidance.
 
 ## Latest verification
 
-- 126/126 automated tests pass after the Markdown/OAuth refactor.
+- 143 automated tests pass on the final X integration source state.
 - Ruff lint and formatting checks pass.
 - Compileall and dependency consistency checks pass.
 - Version 0.7.0 source distribution and wheel build successfully.
@@ -98,8 +100,8 @@ The product now also provides:
 The implementation is not fully live-accepted until all of these are retained:
 
 1. a completed 30-case evaluation report (10 topics × 3 policies);
-2. one dedicated Facebook Page and/or Threads live post with operator-owned IDs
-   and tokens;
+2. one dedicated Facebook Page, Threads, and/or X live post with
+   operator-authorized accounts and tokens;
 3. a successful scheduled Actions run and downloaded SQLite artifact;
 4. the required five-minute demo video;
 5. commit/push/PR evidence for the final reviewed source state.

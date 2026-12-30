@@ -37,14 +37,18 @@ def build_linkedin_authorization_url(*, client_id: str, redirect_uri: str, state
             "invalid_linkedin_oauth_config",
             "LinkedIn Client ID, redirect URI, and OAuth state are required.",
         )
-    return LINKEDIN_AUTH_URL + "?" + urlencode(
-        {
-            "response_type": "code",
-            "client_id": client_id.strip(),
-            "redirect_uri": redirect_uri.strip(),
-            "state": state.strip(),
-            "scope": " ".join(LINKEDIN_SCOPES),
-        }
+    return (
+        LINKEDIN_AUTH_URL
+        + "?"
+        + urlencode(
+            {
+                "response_type": "code",
+                "client_id": client_id.strip(),
+                "redirect_uri": redirect_uri.strip(),
+                "state": state.strip(),
+                "scope": " ".join(LINKEDIN_SCOPES),
+            }
+        )
     )
 
 
@@ -100,9 +104,13 @@ class LinkedInOAuthClient:
             token = str(payload.get("access_token", "")).strip()
             expires_in = int(payload.get("expires_in", 0))
         except (ValueError, TypeError, AttributeError) as exc:
-            raise LinkedInAuthError("invalid_linkedin_token_response", "LinkedIn returned an invalid token response.") from exc
+            raise LinkedInAuthError(
+                "invalid_linkedin_token_response", "LinkedIn returned an invalid token response."
+            ) from exc
         if not token or expires_in < 60:
-            raise LinkedInAuthError("invalid_linkedin_token_response", "LinkedIn omitted the access token or expiry.")
+            raise LinkedInAuthError(
+                "invalid_linkedin_token_response", "LinkedIn omitted the access token or expiry."
+            )
         try:
             profile = self.client.get(
                 LINKEDIN_USERINFO_URL,
@@ -110,7 +118,9 @@ class LinkedInOAuthClient:
                 timeout=self.timeout_seconds,
             )
         except (httpx.TimeoutException, httpx.NetworkError) as exc:
-            raise LinkedInAuthError("linkedin_profile_connection", "Could not retrieve the LinkedIn member profile.") from exc
+            raise LinkedInAuthError(
+                "linkedin_profile_connection", "Could not retrieve the LinkedIn member profile."
+            ) from exc
         profile_status = int(profile.status_code)
         if profile_status >= 400:
             raise LinkedInAuthError(
@@ -121,9 +131,13 @@ class LinkedInOAuthClient:
         try:
             subject = str(profile.json().get("sub", "")).strip()
         except (ValueError, AttributeError) as exc:
-            raise LinkedInAuthError("invalid_linkedin_profile", "LinkedIn returned an invalid member profile.") from exc
+            raise LinkedInAuthError(
+                "invalid_linkedin_profile", "LinkedIn returned an invalid member profile."
+            ) from exc
         if not subject:
-            raise LinkedInAuthError("invalid_linkedin_profile", "LinkedIn member profile omitted its subject identifier.")
+            raise LinkedInAuthError(
+                "invalid_linkedin_profile", "LinkedIn member profile omitted its subject identifier."
+            )
         return token, f"urn:li:person:{subject}", expires_in
 
 
@@ -141,13 +155,19 @@ class LinkedInTokenManager:
         self._memory: dict[str, ThreadsTokenRecord] = {}
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None, *, base_dir: str | Path | None = None) -> "LinkedInTokenManager":
+    def from_env(
+        cls, env: Mapping[str, str] | None = None, *, base_dir: str | Path | None = None
+    ) -> LinkedInTokenManager:
         runtime = os.environ if env is None else env
         return cls(env=runtime, store=EncryptedTokenStore.from_env(runtime, base_dir=base_dir))
 
-    def save(self, credential_ref: str, *, access_token: str, person_urn: str, expires_in: int) -> ThreadsTokenRecord:
+    def save(
+        self, credential_ref: str, *, access_token: str, person_urn: str, expires_in: int
+    ) -> ThreadsTokenRecord:
         if not access_token.strip() or not person_urn.startswith("urn:li:person:") or expires_in < 60:
-            raise LinkedInAuthError("invalid_linkedin_token", "LinkedIn token, Person URN, or expiry is invalid.")
+            raise LinkedInAuthError(
+                "invalid_linkedin_token", "LinkedIn token, Person URN, or expiry is invalid."
+            )
         record = ThreadsTokenRecord(
             credential_ref=credential_ref,
             access_token=access_token.strip(),
@@ -164,9 +184,13 @@ class LinkedInTokenManager:
         record = self._memory.get(credential_ref) or (self.store.get(credential_ref) if self.store else None)
         if record:
             if record.expires_at <= self.now():
-                raise LinkedInAuthError("linkedin_token_expired", "LinkedIn token has expired; reconnect the account.")
+                raise LinkedInAuthError(
+                    "linkedin_token_expired", "LinkedIn token has expired; reconnect the account."
+                )
             return record.access_token
         token = self.env.get(credential_ref, "").strip()
         if not token:
-            raise LinkedInAuthError("missing_linkedin_token", f"Publishing credential '{credential_ref}' is not configured.")
+            raise LinkedInAuthError(
+                "missing_linkedin_token", f"Publishing credential '{credential_ref}' is not configured."
+            )
         return token
